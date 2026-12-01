@@ -96,7 +96,7 @@ class App : Application() {
             KV.put(KVKeys.PLAY_TYPE, 2)
         } else {
             val playType = KV.get(KVKeys.PLAY_TYPE, 2)
-            if (playType == 0 || playType == 1 || (playType > 2 && playType != 13)) {
+            if (playType == 0 || playType == 1 || !com.github.avbox.osc.player.thirdparty.PlayerCatalog.exists(playType)) {
                 KV.put(KVKeys.PLAY_TYPE, 2)
             }
         }

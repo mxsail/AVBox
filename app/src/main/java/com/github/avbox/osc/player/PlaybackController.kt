@@ -848,6 +848,9 @@ class PlaybackController {
             view.requireKernelRebuild()
             AppLog.i("echo-kernel-error: rebuild errored kernel on start")
         }
+        if (forceExoPlayer) {
+            view.setPlayType(com.github.avbox.osc.player.thirdparty.PlayerCatalog.PLAY_TYPE_EXO)
+        }
         val rebuildKernel = view.consumeKernelRebuildRequired()
         val kernelPresent = view.mediaPlayer != null
         val reusePlayer =

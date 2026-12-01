@@ -73,7 +73,7 @@ fun PlaySettingsScreen(onNavigateBack: () -> Unit) {
         ) {
             Spacer(Modifier.height(topPad + 8.dp))
 
-            val playerTypes = PlayerCatalog.all().sortedDescending()
+            val playerTypes = PlayerCatalog.all().sorted()
             val currentPlayType = if (playerTypes.contains(config.playType)) config.playType else 2
             SettingsGroup(title = stringResource(R.string.settings_group_play_picture)) {
                 SettingsCard(SettingsCardPosition.FIRST) {

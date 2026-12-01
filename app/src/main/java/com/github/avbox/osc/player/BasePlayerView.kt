@@ -65,6 +65,8 @@ open class BasePlayerView @JvmOverloads constructor(
 
     protected var currentScaleType = SCREEN_SCALE_DEFAULT
 
+    protected var configuredPlayType = com.github.avbox.osc.player.thirdparty.PlayerCatalog.PLAY_TYPE_EXO
+
     protected var videoSizePx = intArrayOf(0, 0)
 
     protected var playUrl: String? = null
@@ -180,7 +182,25 @@ open class BasePlayerView @JvmOverloads constructor(
         setOptions()
     }
 
-    protected open fun createPlayer(): KernelPlayer = ExoPlayer(context)
+    open fun setPlayType(playType: Int): Boolean {
+        val normalized = if (playType == com.github.avbox.osc.player.thirdparty.PlayerCatalog.PLAY_TYPE_MPV && MpvKernelPlayer.isAvailable()) {
+            com.github.avbox.osc.player.thirdparty.PlayerCatalog.PLAY_TYPE_MPV
+        } else {
+            com.github.avbox.osc.player.thirdparty.PlayerCatalog.PLAY_TYPE_EXO
+        }
+        val changed = configuredPlayType != normalized
+        configuredPlayType = normalized
+        return changed
+    }
+
+    open fun getPlayType(): Int = configuredPlayType
+
+    protected open fun createPlayer(): KernelPlayer =
+        if (configuredPlayType == com.github.avbox.osc.player.thirdparty.PlayerCatalog.PLAY_TYPE_MPV && MpvKernelPlayer.isAvailable()) {
+            MpvKernelPlayer(context)
+        } else {
+            ExoPlayer(context)
+        }
 
     protected open fun setInitOptions() = Unit
 

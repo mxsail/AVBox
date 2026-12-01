@@ -4,17 +4,23 @@ import android.app.Activity
 import android.content.Context
 
 import com.github.avbox.osc.R
+import com.github.avbox.osc.player.MpvKernelPlayer
 import com.github.avbox.osc.util.AppContextHolder
 import com.github.avbox.osc.util.LanguageManager
 
 object PlayerCatalog {
+
+    const val PLAY_TYPE_EXO = 2
+    const val PLAY_TYPE_MPV = 3
+    const val PLAY_TYPE_NEARBY = 13
 
     private var playersExistInfo: HashMap<Int, Boolean>? = null
 
     @JvmStatic
     fun name(playType: Int): String {
         return when (playType) {
-            13 -> str(R.string.player_nearby_tvbox)
+            PLAY_TYPE_MPV -> str(R.string.player_mpv)
+            PLAY_TYPE_NEARBY -> str(R.string.player_nearby_tvbox)
             else -> str(R.string.player_exo)
         }
     }
@@ -28,8 +34,9 @@ object PlayerCatalog {
         val cached = playersExistInfo
         if (cached != null) return cached
         val playersExist = HashMap<Int, Boolean>()
-        playersExist[2] = true
-        playersExist[13] = RemoteTVBox.avalible != null
+        playersExist[PLAY_TYPE_EXO] = true
+        playersExist[PLAY_TYPE_MPV] = MpvKernelPlayer.isAvailable()
+        playersExist[PLAY_TYPE_NEARBY] = RemoteTVBox.avalible != null
         playersExistInfo = playersExist
         return playersExist
     }

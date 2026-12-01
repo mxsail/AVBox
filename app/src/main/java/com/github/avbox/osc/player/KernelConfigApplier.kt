@@ -3,6 +3,7 @@ package com.github.avbox.osc.player
 import com.github.avbox.osc.player.host.EngineSurfaceRenderViewFactory
 import com.github.avbox.osc.player.host.EngineTextureRenderViewFactory
 import com.github.avbox.osc.player.host.PlayerRenderViewFactory
+import com.github.avbox.osc.player.thirdparty.PlayerCatalog
 import com.github.avbox.osc.util.AppLog
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.KVKeys
@@ -16,16 +17,23 @@ object KernelConfigApplier {
         var renderType = KV.get(KVKeys.PLAY_RENDER, 1)
         var exoDecode = KV.get(KVKeys.EXO_DECODE, "硬解码") // i18n: keep
         var scale = KV.get(KVKeys.PLAY_SCALE, 0)
+        var playType = KV.get(KVKeys.PLAY_TYPE, PlayerCatalog.PLAY_TYPE_EXO)
         renderType = playerCfg.optInt("pr", renderType)
         scale = playerCfg.optInt("sc", scale)
         exoDecode = playerCfg.optString("exo", exoDecode)
+        playType = playerCfg.optInt("pl", playType)
         val exoDecodeChanged = applyExoDecode(exoDecode)
         val renderViewFactory: PlayerRenderViewFactory = when (renderType) {
             1 -> EngineSurfaceRenderViewFactory.create()
             else -> EngineTextureRenderViewFactory.create()
         }
         if (videoView != null) {
-            if (exoDecodeChanged && videoView.mediaPlayer is ExoPlayer) {
+            val playTypeChanged = videoView.setPlayType(playType)
+            if (playTypeChanged && videoView.mediaPlayer != null) {
+                videoView.requireKernelRebuild()
+                AppLog.i("echo-play-type-changed: rebuild kernel on next start pl=$playType")
+            }
+            if (exoDecodeChanged && (videoView.mediaPlayer is ExoPlayer || videoView.mediaPlayer is MpvKernelPlayer)) {
                 videoView.requireKernelRebuild()
                 AppLog.i("echo-exo-decode-changed: rebuild kernel on next start")
             }

@@ -374,6 +374,7 @@ class PlaybackStarter(private val host: Host) {
             host.setPlayTimeoutBasePosition(host.getSavedProgress(host.progressKey()))
             val forceExoPlayer = targetUrl.startsWith("data:application/dash+xml;base64,")
                 || targetUrl.contains(".mpd") || targetUrl.contains("type=mpd")
+                || targetUrl.startsWith("smb://", ignoreCase = true)
             if (targetUrl.startsWith("data:application/dash+xml;base64,")) {
                 host.view()?.applyPlayerConfigToView()
                 requireNotNull(App.getInstance()) { "app instance not ready" }
