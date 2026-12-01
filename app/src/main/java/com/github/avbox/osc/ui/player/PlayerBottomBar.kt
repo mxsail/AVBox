@@ -263,10 +263,10 @@ private fun PlayerTransportRow(
                 onClick = { actions.onSeekRelative(-SEEK_STEP_MS) },
             )
             TransportButton(
-                iconRes = if (playing) R.drawable.player_ic_pause else R.drawable.player_ic_play,
+                iconRes = if (playing) R.drawable.ic_lucide_pause else R.drawable.ic_lucide_play,
                 contentDescription = stringResource(if (playing) R.string.common_pause else R.string.common_play),
-                box = box,
-                iconSize = box,
+                box = 40.dp,
+                iconSize = 18.dp,
                 testTag = TRANSPORT_PLAY_PAUSE_TAG,
                 onClick = actions::onPlayPauseClicked,
             )
@@ -278,17 +278,17 @@ private fun PlayerTransportRow(
                 onClick = { actions.onSeekRelative(SEEK_STEP_MS) },
             )
             TransportButton(
-                iconRes = R.drawable.player_ic_prev,
+                iconRes = R.drawable.ic_lucide_skip_back,
                 contentDescription = stringResource(R.string.player_prev_episode),
-                box = box,
-                iconSize = sideIcon,
+                box = 40.dp,
+                iconSize = 18.dp,
                 onClick = actions::onPreClicked,
             )
             TransportButton(
-                iconRes = R.drawable.player_ic_next,
+                iconRes = R.drawable.ic_lucide_skip_forward,
                 contentDescription = stringResource(R.string.player_next_episode),
-                box = box,
-                iconSize = sideIcon,
+                box = 40.dp,
+                iconSize = 18.dp,
                 onClick = actions::onNextClicked,
             )
         }
@@ -371,12 +371,12 @@ private fun PreviewPlayPauseButton(state: PlayerUiState, actions: PlayerActions)
     ) {
         Image(
             painter = painterResource(
-                if (playing) R.drawable.player_ic_pause else R.drawable.player_ic_play
+                if (playing) R.drawable.ic_lucide_pause else R.drawable.ic_lucide_play
             ),
             contentDescription = stringResource(if (playing) R.string.common_pause else R.string.common_play),
             colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.9f)),
             modifier = Modifier
-                .size(22.dp)
+                .size(18.dp)
                 .playerPressEffect(onTap = actions::onPlayPauseClicked),
         )
     }

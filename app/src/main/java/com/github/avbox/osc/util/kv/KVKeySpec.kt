@@ -123,6 +123,8 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             register(KVKeys.LIQUID_GLASS_NAVBAR, false)
             register(KVKeys.LIQUID_GLASS_CONTROLS, false)
             register(KVKeys.LIQUID_GLASS_DISPERSION, false)
+            register(KVKeys.NAV_FLOATING, true)
+            register(KVKeys.NAV_SHOW_LABELS, true)
             register(KVKeys.THEME_PURE_BLACK, false)
             register(KVKeys.TMDB_ENABLE, false)
 

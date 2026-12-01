@@ -5,7 +5,7 @@ import com.github.avbox.osc.ui.theme.GLASS_BACKDROP_BAND_MARGIN_DP
 
 object NavMetrics {
 
-    const val MARGIN_DP = 12
+    const val MARGIN_DP = 16
 
     const val BAR_CROSS_DP = 64
 

@@ -62,6 +62,7 @@ import com.github.avbox.osc.ui.components.SettingsSwitch
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.ThemeColorPickerSheet
 import com.github.avbox.osc.ui.components.TopBarActionBox
+import com.github.avbox.osc.ui.settings.UiSettingsState
 import com.github.avbox.osc.ui.theme.AppThemeState
 import com.github.avbox.osc.ui.theme.LiquidGlassState
 import com.github.avbox.osc.ui.theme.PaletteStyles
@@ -205,6 +206,26 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                         title = stringResource(R.string.theme_nav_bar),
                         checked = glassConfig.navbarEnabled,
                         onCheckedChange = { LiquidGlassState.navbarEnabled = it },
+                    )
+                }
+                val uiSettings = UiSettingsState.config
+                val effectiveFloating = glassConfig.navbarEnabled || uiSettings.navFloating
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.theme_nav_floating),
+                        subtitle = stringResource(R.string.theme_nav_floating_subtitle),
+                        checked = effectiveFloating,
+                        enabled = !glassConfig.navbarEnabled,
+                        onCheckedChange = { UiSettingsState.navFloating = it },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.theme_nav_show_labels),
+                        subtitle = if (effectiveFloating) stringResource(R.string.theme_nav_show_labels_floating_hint) else null,
+                        checked = if (effectiveFloating) false else uiSettings.navShowLabels,
+                        enabled = !effectiveFloating,
+                        onCheckedChange = { UiSettingsState.navShowLabels = it },
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {

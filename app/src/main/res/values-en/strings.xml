@@ -365,7 +365,11 @@
     <string name="theme_liquid_glass">Liquid Glass</string>
     <string name="theme_liquid_glass_hint">Liquid Glass requires Android 13 or later</string>
     <string name="theme_reset">Reset</string>
-    <string name="theme_nav_bar">Bottom Navigation</string>
+    <string name="theme_nav_bar">Bottom Navigation (Liquid Glass)</string>
+    <string name="theme_nav_floating">Floating navigation bar</string>
+    <string name="theme_nav_floating_subtitle">Dock to bottom when disabled (Material mode)</string>
+    <string name="theme_nav_show_labels">Show navigation labels</string>
+    <string name="theme_nav_show_labels_floating_hint">Icon-only when floating</string>
     <string name="theme_app_controls">App Controls</string>
     <string name="theme_blur">Blur</string>
     <string name="theme_distortion">Distortion</string>

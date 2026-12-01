@@ -365,7 +365,11 @@
     <string name="theme_liquid_glass">液態玻璃效果</string>
     <string name="theme_liquid_glass_hint">Android 13 以上支援液態玻璃</string>
     <string name="theme_reset">重設</string>
-    <string name="theme_nav_bar">底部導覽</string>
+    <string name="theme_nav_bar">底部導覽（液態玻璃）</string>
+    <string name="theme_nav_floating">懸浮底欄</string>
+    <string name="theme_nav_floating_subtitle">關閉後 Material 材質將貼底顯示</string>
+    <string name="theme_nav_show_labels">底欄顯示名稱</string>
+    <string name="theme_nav_show_labels_floating_hint">懸浮狀態強制純圖示</string>
     <string name="theme_app_controls">應用程式控制項</string>
     <string name="theme_blur">模糊效果</string>
     <string name="theme_distortion">扭曲效果</string>

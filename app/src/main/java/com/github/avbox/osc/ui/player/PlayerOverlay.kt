@@ -204,7 +204,7 @@ internal fun playerTextSize(@DimenRes id: Int): TextUnit {
 
 @Composable
 internal fun playerEdgePadding(): Dp =
-    if (LocalConfiguration.current.screenWidthDp >= 600) 48.dp else 16.dp
+    if (LocalConfiguration.current.screenWidthDp >= 600) 28.dp else 4.dp
 
 @Composable
 internal fun PlayerMenuButton(

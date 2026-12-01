@@ -9,6 +9,8 @@ import com.github.avbox.osc.util.KV
 data class UiSettingsConfig(
     val navAnimationDisabled: Boolean,
     val navLiveHidden: Boolean,
+    val navFloating: Boolean,
+    val navShowLabels: Boolean,
     val defaultLoadLive: Boolean,
     val collectColumns: Int,
     val hideStatusBar: Boolean,
@@ -28,6 +30,8 @@ object UiSettingsState {
     private fun load(): UiSettingsConfig = UiSettingsConfig(
         navAnimationDisabled = KV.get(KVKeys.NAV_ANIMATION_DISABLED, false),
         navLiveHidden = KV.get(KVKeys.NAV_LIVE_HIDDEN, false),
+        navFloating = KV.get(KVKeys.NAV_FLOATING, true),
+        navShowLabels = KV.get(KVKeys.NAV_SHOW_LABELS, true),
         defaultLoadLive = KV.get(KVKeys.DEFAULT_LOAD_LIVE, false),
         collectColumns = KV.get(KVKeys.COLLECT_COLUMNS, 3),
         hideStatusBar = KV.get(KVKeys.HIDE_STATUS_BAR, false),
@@ -110,5 +114,19 @@ object UiSettingsState {
         set(value) {
             KV.put(KVKeys.DOH_URL, value)
             current = current.copy(dohIndex = value)
+        }
+
+    var navFloating: Boolean
+        get() = current.navFloating
+        set(value) {
+            KV.put(KVKeys.NAV_FLOATING, value)
+            current = current.copy(navFloating = value)
+        }
+
+    var navShowLabels: Boolean
+        get() = current.navShowLabels
+        set(value) {
+            KV.put(KVKeys.NAV_SHOW_LABELS, value)
+            current = current.copy(navShowLabels = value)
         }
 }

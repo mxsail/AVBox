@@ -43,19 +43,19 @@ import com.github.avbox.osc.R
 import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
 
-private val TopBarLineHeight = 36.dp
+private val TopBarLineHeight = 40.dp
 
-private val PreviewTopPadding = 4.dp
+private val PreviewTopPadding = 0.dp
 
-private val FullscreenTopPadding = 12.dp
+private val FullscreenTopPadding = 0.dp
 
 private val TopBarSysInfoMinHeight = 16.dp
 
 private val TopBarBatteryIconSize = 16.dp
 
-internal val TopBarActionSize = 42.dp
+internal val TopBarActionSize = 40.dp
 
-internal val TopBarActionIconSize = 28.dp
+internal val TopBarActionIconSize = 18.dp
 
 @Composable
 internal fun PlayerActionIcons(
@@ -71,7 +71,7 @@ internal fun PlayerActionIcons(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlayerActionIconButton(
-            iconRes = R.drawable.ic_detail_cast,
+            iconRes = R.drawable.ic_lucide_cast,
             contentDescription = stringResource(R.string.common_cast),
             box = size,
             iconSize = iconSize,
@@ -209,10 +209,10 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions) {
                             contentAlignment = Alignment.Center,
                         ) {
                             Image(
-                                painter = painterResource(R.drawable.player_ic_close),
+                                painter = painterResource(R.drawable.ic_lucide_chevron_left),
                                 contentDescription = stringResource(R.string.common_back),
                                 modifier = Modifier
-                                    .size(30.dp)
+                                    .size(18.dp)
                                     .testTag(TOP_BAR_BACK_TAG),
                             )
                         }
@@ -248,40 +248,12 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions) {
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                if (rightVisible) {
-                    Column(horizontalAlignment = Alignment.End) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.heightIn(min = TopBarSysInfoMinHeight),
-                        ) {
-                            if (state.batteryPercent in 0..100) {
-                                Text(
-                                    text = "${state.batteryPercent}%",
-                                    color = Color.White,
-                                    fontSize = playerTextSize(R.dimen.ts_18),
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                )
-                                Image(
-                                    painter = painterResource(batteryIcon(state)),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .padding(start = 4.dp, end = playerDim(R.dimen.vs_10))
-                                        .size(batteryIconSize),
-                                )
-                            }
-                            Text(
-                                text = state.sysTime,
-                                color = Color.White,
-                                fontSize = playerTextSize(R.dimen.ts_18),
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                            )
-                        }
-                        if (showActionsInTopBar) {
-                            PlayerActionIcons(actions = actions)
-                        }
-                    }
+                if (rightVisible && showActionsInTopBar) {
+                    PlayerActionIcons(
+                        actions = actions,
+                        size = TopBarActionSize,
+                        iconSize = TopBarActionIconSize,
+                    )
                 }
             }
         }

@@ -79,6 +79,7 @@ import com.github.avbox.osc.ui.components.SheetHostState
 import com.github.avbox.osc.ui.currentWindowWidthClass
 import com.github.avbox.osc.ui.navbar.FloatingNavBar
 import com.github.avbox.osc.ui.navbar.GlassTabItem
+import com.github.avbox.osc.ui.navbar.MaterialExpressiveNavBar
 import com.github.avbox.osc.ui.navbar.NavAxis
 import com.github.avbox.osc.ui.navbar.NavMetrics
 import com.github.avbox.osc.ui.settings.UiSettingsState
@@ -91,9 +92,9 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.launch
 
 private enum class AppTab(@StringRes val labelRes: Int, @DrawableRes val icon: Int) {
-    HOME(R.string.tab_home, R.drawable.ic_tab_home),
-    LIVE(R.string.common_live, R.drawable.ic_live_fab),
-    SETTINGS(R.string.tab_mine, R.drawable.ic_tab_mine),
+    HOME(R.string.tab_home, R.drawable.ic_lucide_house),
+    LIVE(R.string.common_live, R.drawable.ic_lucide_tv),
+    SETTINGS(R.string.tab_mine, R.drawable.ic_lucide_circle_user),
 }
 
 @Composable
@@ -205,7 +206,9 @@ private fun MainContent() {
     val navAxis = NavMetrics.axisFor(currentWindowWidthClass())
     val railMode = navAxis == NavAxis.Vertical
     val surfaceNavVisible = !liquidGlassEnabled
+    val materialFloating = surfaceNavVisible && !railMode && navConfig.navFloating
     val navBarsPadding = WindowInsets.navigationBars.asPaddingValues()
+    val navInsetBottom = navBarsPadding.calculateBottomPadding()
     val navBandExtent = NavMetrics.BAND_EXTENT_DP.dp
     val liquidBackdropBounds: (Size) -> Rect? = remember(density, navBandExtent, navAxis) {
         { size ->
@@ -221,15 +224,20 @@ private fun MainContent() {
     val pageContentPadding: PaddingValues = when {
         railMode -> PaddingValues(
             start = navReserve + navBarsPadding.calculateStartPadding(layoutDirection),
-            bottom = navBarsPadding.calculateBottomPadding(),
+            bottom = navInsetBottom,
         )
 
         liquidGlassEnabled -> PaddingValues(
-            bottom = navBarsPadding.calculateBottomPadding() + navReserve,
+            bottom = navInsetBottom + navReserve,
+        )
+
+        materialFloating -> PaddingValues(
+            bottom = navInsetBottom + 72.dp,
         )
 
         else -> PaddingValues(0.dp)
     }
+    val scrollFraction = pagerState.currentPage + pagerState.currentPageOffsetFraction
     val tabLabels = AppTab.entries.map { stringResource(it.labelRes) }
     val glassTabs = remember(tabLabels) {
         AppTab.entries.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index]) }
@@ -243,29 +251,16 @@ private fun MainContent() {
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
-                    if (surfaceNavVisible && !railMode && !liveFullScreen) {
-                        ShortNavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ) {
-                            AppTab.entries.forEachIndexed { index, tab ->
-                                val selected = pagerState.targetPage == index
-                                ShortNavigationBarItem(
-                                    selected = selected,
-                                    onClick = { selectTab(index) },
-                                    icon = {
-                                        Icon(
-                                            painterResource(tab.icon),
-                                            contentDescription = stringResource(tab.labelRes),
-                                        )
-                                    },
-                                    label = if (selected) {
-                                        { Text(stringResource(tab.labelRes)) }
-                                    } else {
-                                        null
-                                    },
-                                )
-                            }
-                        }
+                    if (surfaceNavVisible && !railMode && !materialFloating && !liveFullScreen) {
+                        MaterialExpressiveNavBar(
+                            tabs = glassTabs,
+                            selectedIndex = pagerState.targetPage,
+                            onTabSelected = selectTab,
+                            floating = false,
+                            navInsetBottom = navInsetBottom,
+                            pageScrollFraction = scrollFraction,
+                            showLabels = navConfig.navShowLabels,
+                        )
                     }
                 },
             ) { innerPadding ->
@@ -286,7 +281,7 @@ private fun MainContent() {
                         beyondViewportPageCount = 2,
                         modifier = Modifier
                             .fillMaxSize()
-                            .then(if (liquidGlassEnabled || liveFullScreen) Modifier else Modifier.padding(innerPadding)),
+                            .then(if (liquidGlassEnabled || materialFloating || liveFullScreen) Modifier else Modifier.padding(innerPadding)),
                     ) { page ->
                         val pageLifecycleOwner = rememberLifecycleOwner(
                             maxLifecycle = if (page == pagerState.targetPage) {
@@ -309,6 +304,18 @@ private fun MainContent() {
                         }
                     }
                 }
+            }
+            if (materialFloating && !liveFullScreen) {
+                MaterialExpressiveNavBar(
+                    tabs = glassTabs,
+                    selectedIndex = pagerState.targetPage,
+                    onTabSelected = selectTab,
+                    floating = true,
+                    navInsetBottom = navInsetBottom,
+                    pageScrollFraction = scrollFraction,
+                    showLabels = false,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
             if (liquidGlassEnabled && !liveFullScreen) {
                 val homeHorizontal = HomeSettings.layoutFlow.collectAsStateWithLifecycle().value ==
