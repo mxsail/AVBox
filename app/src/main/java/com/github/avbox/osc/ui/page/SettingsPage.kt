@@ -44,8 +44,10 @@ import com.github.avbox.osc.R
 import com.github.avbox.osc.io.FileUtils
 import com.github.avbox.osc.net.HttpClients
 import com.github.avbox.osc.ui.ConfigManageActivity
+import com.github.avbox.osc.ui.FollowingActivity
 import com.github.avbox.osc.ui.PlaySettingsActivity
 import com.github.avbox.osc.ui.PreferenceSettingsActivity
+import com.github.avbox.osc.ui.RecordsActivity
 import com.github.avbox.osc.ui.ThemeSettingsActivity
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
@@ -174,6 +176,25 @@ fun SettingsPage(
             Spacer(Modifier.height(topPad - 20.dp))
 
             AppInfoHeaderCard(versionName = versionName)
+
+            SettingsGroup(title = null) {
+                SettingsCard(SettingsCardPosition.FIRST) {
+                    SettingsRow(
+                        title = stringResource(R.string.tab_records),
+                        subtitle = stringResource(R.string.settings_records_subtitle),
+                        iconRes = R.drawable.ic_tab_records,
+                        onClick = { RecordsActivity.start(context) },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.LAST) {
+                    SettingsRow(
+                        title = stringResource(R.string.tab_following),
+                        subtitle = stringResource(R.string.settings_following_subtitle),
+                        iconRes = R.drawable.ic_tab_following,
+                        onClick = { FollowingActivity.start(context) },
+                    )
+                }
+            }
 
             SettingsGroup(title = null) {
                 SettingsCard(SettingsCardPosition.FIRST) {

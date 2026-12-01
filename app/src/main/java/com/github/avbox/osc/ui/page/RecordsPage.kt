@@ -45,6 +45,7 @@ import com.github.avbox.osc.ui.components.CapsuleSegmentedButton
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.avbox.osc.ui.components.SegmentOption
 import com.github.avbox.osc.ui.components.SegmentStyle
+import com.github.avbox.osc.ui.components.TopBarActionBox
 import kotlinx.coroutines.flow.drop
 
 private enum class RecordsMode {
@@ -64,6 +65,7 @@ private sealed interface RecordsDialog {
 @Composable
 fun RecordsPage(
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    onBack: (() -> Unit)? = null,
 ) {
     val historyVm: HistoryViewModel = viewModel()
     val collectVm: CollectViewModel = viewModel()
@@ -134,6 +136,9 @@ fun RecordsPage(
 
     AppTopBarScaffold(
         topBarStartInset = navStart,
+        navigationIcon = onBack?.let { back ->
+            { TopBarActionBox(R.drawable.ic_arrow_left, stringResource(R.string.common_back), onClick = back) }
+        },
         titleContent = {
             Text(
                 text = stringResource(R.string.tab_records),

@@ -204,6 +204,8 @@
     <string name="tab_home">Home</string>
     <string name="tab_records">Records</string>
     <string name="tab_following">Following</string>
+    <string name="settings_records_subtitle">Watch history &amp; favorites</string>
+    <string name="settings_following_subtitle">Weekly episode calendar</string>
     <string name="tab_mine">Me</string>
     <string name="weekday_mon">Mon</string>
     <string name="weekday_tue">Tue</string>

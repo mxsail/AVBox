@@ -204,6 +204,8 @@
     <string name="tab_home">首页</string>
     <string name="tab_records">记录</string>
     <string name="tab_following">追剧</string>
+    <string name="settings_records_subtitle">观看历史与收藏影视</string>
+    <string name="settings_following_subtitle">追番追剧更新日历</string>
     <string name="tab_mine">我的</string>
     <string name="weekday_mon">周一</string>
     <string name="weekday_tue">周二</string>

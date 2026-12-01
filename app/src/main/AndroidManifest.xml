@@ -58,6 +58,7 @@
 
         <activity
             android:name=".ui.MainActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
             android:exported="true"
             android:theme="@style/AppTheme.Splash"
             android:windowSoftInputMode="adjustResize">
@@ -105,6 +106,10 @@
             android:name=".ui.PlaySettingsActivity" />
         <activity
             android:name=".ui.PreferenceSettingsActivity" />
+        <activity
+            android:name=".ui.RecordsActivity" />
+        <activity
+            android:name=".ui.FollowingActivity" />
 
         <service
             android:name=".dlna.DLNACastService"

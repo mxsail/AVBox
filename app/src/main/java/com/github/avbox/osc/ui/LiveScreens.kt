@@ -89,7 +89,11 @@ import java.util.Date
 import kotlin.math.max
 
 @Composable
-internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
+internal fun LiveScreen(
+    state: LivePlayUiState,
+    actions: LivePlayActions,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
     val background = if (state.frame.isFullBox) Color.Black else MaterialTheme.colorScheme.surfaceContainer
     Box(
         modifier = Modifier
@@ -115,7 +119,7 @@ internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
                 onRetry = actions.page.onRetryLoad,
             )
 
-            PageState.READY -> LiveReadyContent(state, actions)
+            PageState.READY -> LiveReadyContent(state, actions, contentPadding)
         }
         if (state.epg.sheetVisible) {
             EpgSheet(
@@ -184,7 +188,11 @@ private fun LivePasswordDialog(
 }
 
 @Composable
-private fun LiveReadyContent(state: LivePlayUiState, actions: LivePlayActions) {
+private fun LiveReadyContent(
+    state: LivePlayUiState,
+    actions: LivePlayActions,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
     val configuration = LocalConfiguration.current
     val shortEdge = minOf(configuration.screenWidthDp, configuration.screenHeightDp).dp
     val longEdge = maxOf(configuration.screenWidthDp, configuration.screenHeightDp).dp
@@ -211,6 +219,7 @@ private fun LiveReadyContent(state: LivePlayUiState, actions: LivePlayActions) {
                 channelList = state.channelList,
                 onToggleGroup = actions.list.onToggleGroup,
                 onSelectChannel = actions.list.onSelectChannel,
+                contentPadding = contentPadding,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -448,6 +457,7 @@ private fun ChannelListSection(
     channelList: LiveChannelListUi,
     onToggleGroup: (Int) -> Unit,
     onSelectChannel: (Int, Int) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -466,10 +476,11 @@ private fun ChannelListSection(
         if (target > 0) listState.animateScrollToItem(max(0, target - 2))
     }
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomPad = maxOf(navBarInset + 24.dp, contentPadding.calculateBottomPadding() + 8.dp)
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = navBarInset + 24.dp),
+        contentPadding = PaddingValues(bottom = bottomPad),
     ) {
         itemsIndexed(channelList.rows, key = { _, row -> row.key }) { _, row ->
             val channel = row.channel

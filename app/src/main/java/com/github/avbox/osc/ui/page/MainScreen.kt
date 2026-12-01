@@ -43,8 +43,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +69,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.avbox.osc.R
 import com.github.avbox.osc.server.ControlManager
 import com.github.avbox.osc.ui.LivePlayActivity
+import com.github.avbox.osc.ui.LiveTabPage
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.LocalTopBarGlassPauseRecording
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
@@ -89,8 +92,7 @@ import kotlinx.coroutines.launch
 
 private enum class AppTab(@StringRes val labelRes: Int, @DrawableRes val icon: Int) {
     HOME(R.string.tab_home, R.drawable.ic_tab_home),
-    RECORDS(R.string.tab_records, R.drawable.ic_tab_records),
-    FOLLOWING(R.string.tab_following, R.drawable.ic_tab_following),
+    LIVE(R.string.common_live, R.drawable.ic_live_fab),
     SETTINGS(R.string.tab_mine, R.drawable.ic_tab_mine),
 }
 
@@ -171,7 +173,7 @@ private fun MainContent() {
     val sheetHost = remember { SheetHostState() }
     val navConfig = UiSettingsState.config
     val navAnimationEnabled = !navConfig.navAnimationDisabled
-    val navLiveHidden = navConfig.navLiveHidden
+    var liveFullScreen by remember { mutableStateOf(false) }
 
     val selectTab: (Int) -> Unit = { index ->
         scope.launch {
@@ -232,11 +234,6 @@ private fun MainContent() {
     val glassTabs = remember(tabLabels) {
         AppTab.entries.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index]) }
     }
-    val liveActionLabel = stringResource(R.string.common_live)
-    val liveActionItem = remember(liveActionLabel) { GlassTabItem(R.drawable.ic_live_fab, liveActionLabel) }
-    val openLive: () -> Unit = remember(context) {
-        { context.startActivity(Intent(context, LivePlayActivity::class.java)) }
-    }
     CompositionLocalProvider(
         LocalSheetHost provides sheetHost,
         LocalTopBarGlassPauseRecording provides pauseTopBarRecording,
@@ -246,24 +243,11 @@ private fun MainContent() {
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
-                    if (surfaceNavVisible && !railMode) {
+                    if (surfaceNavVisible && !railMode && !liveFullScreen) {
                         ShortNavigationBar(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         ) {
                             AppTab.entries.forEachIndexed { index, tab ->
-                                if (!navLiveHidden && index == NavMetrics.actionSlotFor(AppTab.entries.size)) {
-                                    ShortNavigationBarItem(
-                                        selected = false,
-                                        onClick = openLive,
-                                        icon = {
-                                            Icon(
-                                                painterResource(liveActionItem.iconRes),
-                                                contentDescription = null,
-                                            )
-                                        },
-                                        label = null,
-                                    )
-                                }
                                 val selected = pagerState.targetPage == index
                                 ShortNavigationBarItem(
                                     selected = selected,
@@ -298,11 +282,11 @@ private fun MainContent() {
                 ) {
                     HorizontalPager(
                         state = pagerState,
-                        userScrollEnabled = navAnimationEnabled,
-                        beyondViewportPageCount = 3,
+                        userScrollEnabled = navAnimationEnabled && !liveFullScreen,
+                        beyondViewportPageCount = 2,
                         modifier = Modifier
                             .fillMaxSize()
-                            .then(if (liquidGlassEnabled) Modifier else Modifier.padding(innerPadding)),
+                            .then(if (liquidGlassEnabled || liveFullScreen) Modifier else Modifier.padding(innerPadding)),
                     ) { page ->
                         val pageLifecycleOwner = rememberLifecycleOwner(
                             maxLifecycle = if (page == pagerState.targetPage) {
@@ -314,15 +298,19 @@ private fun MainContent() {
                         CompositionLocalProvider(LocalLifecycleOwner provides pageLifecycleOwner) {
                             when (AppTab.entries[page]) {
                                 AppTab.HOME -> HomePage(homeViewModel, pageContentPadding)
-                                AppTab.RECORDS -> RecordsPage(contentPadding = pageContentPadding)
-                                AppTab.FOLLOWING -> FollowingPage(contentPadding = pageContentPadding)
+                                AppTab.LIVE -> LiveTabPage(
+                                    isActive = pagerState.currentPage == AppTab.LIVE.ordinal,
+                                    contentPadding = pageContentPadding,
+                                    onFullScreenChanged = { liveFullScreen = it },
+                                    onNavigateHome = { selectTab(0) },
+                                )
                                 AppTab.SETTINGS -> SettingsPage(contentPadding = pageContentPadding)
                             }
                         }
                     }
                 }
             }
-            if (liquidGlassEnabled) {
+            if (liquidGlassEnabled && !liveFullScreen) {
                 val homeHorizontal = HomeSettings.layoutFlow.collectAsStateWithLifecycle().value ==
                     HomeSettings.HomeLayout.Horizontal
                 if (navAxis == NavAxis.Horizontal && !homeHorizontal) {
@@ -359,12 +347,12 @@ private fun MainContent() {
                         tabs = glassTabs,
                         config = liquidGlassConfig,
                         interactive = { true },
-                        actionItem = if (navLiveHidden) null else liveActionItem,
-                        onActionClick = openLive,
+                        actionItem = null,
+                        onActionClick = {},
                     )
                 }
             }
-            if (surfaceNavVisible && railMode) {
+            if (surfaceNavVisible && railMode && !liveFullScreen) {
                 NavigationRail(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
@@ -373,19 +361,6 @@ private fun MainContent() {
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     AppTab.entries.forEachIndexed { index, tab ->
-                        if (!navLiveHidden && index == NavMetrics.actionSlotFor(AppTab.entries.size)) {
-                            NavigationRailItem(
-                                selected = false,
-                                onClick = openLive,
-                                icon = {
-                                    Icon(
-                                        painterResource(liveActionItem.iconRes),
-                                        contentDescription = null,
-                                    )
-                                },
-                                label = { Text(liveActionItem.label) },
-                            )
-                        }
                         NavigationRailItem(
                             selected = pagerState.currentPage == index,
                             onClick = { selectTab(index) },

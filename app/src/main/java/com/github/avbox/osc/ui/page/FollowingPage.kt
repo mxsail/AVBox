@@ -56,6 +56,7 @@ import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
+import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.WeekdayChip
 import com.github.avbox.osc.ui.components.WeekdayRes
 import com.github.avbox.osc.util.SubscribeList
@@ -64,6 +65,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun FollowingPage(
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    onBack: (() -> Unit)? = null,
 ) {
     val vm: FollowingViewModel = viewModel()
     val context = LocalContext.current
@@ -94,6 +96,9 @@ fun FollowingPage(
 
     AppTopBarScaffold(
         topBarStartInset = navStart,
+        navigationIcon = onBack?.let { back ->
+            { TopBarActionBox(R.drawable.ic_arrow_left, stringResource(R.string.common_back), onClick = back) }
+        },
         titleContent = {
             Text(
                 text = stringResource(R.string.tab_following),
