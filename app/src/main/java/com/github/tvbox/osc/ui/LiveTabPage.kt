@@ -37,6 +37,7 @@ fun LiveTabPage(
     }
 
     LaunchedEffect(isActive) {
+        session.active = isActive
         if (isActive) {
             session.startIfNeeded()
             session.onResume()

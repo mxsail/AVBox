@@ -672,4 +672,7 @@
     <string name="download_cellular_message">Wi-Fi is not connected. Continue downloading over cellular data?</string>
     <string name="download_cellular_confirm">Continue</string>
     <string name="download_offline_playing">Playing from local offline cache</string>
+    <string name="theme_nav_material">Bottom Bar Material</string>
+    <string name="theme_nav_material_you">Material Design 3 Expressive</string>
+    <string name="theme_nav_material_liquid">Liquid Glass</string>
 </resources>

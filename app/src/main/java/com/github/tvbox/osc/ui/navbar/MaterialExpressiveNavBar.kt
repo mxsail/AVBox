@@ -57,7 +57,7 @@ private object ExpressiveNavSpec {
     val InsetDp = 4.dp
     val ContentHeightDp = 48.dp
     val FloatingBottomMarginDp = 16.dp
-    val FloatingMaxWidthDp = 280.dp
+    val FloatingMaxWidthDp = 240.dp
 }
 
 @Composable

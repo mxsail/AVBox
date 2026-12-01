@@ -58,6 +58,7 @@ import com.github.tvbox.osc.ui.components.SegmentOption
 import com.github.tvbox.osc.ui.components.SettingsCard
 import com.github.tvbox.osc.ui.components.SettingsCardPosition
 import com.github.tvbox.osc.ui.components.SettingsGroup
+import com.github.tvbox.osc.ui.components.SettingsOptionMenuRow
 import com.github.tvbox.osc.ui.components.SettingsSwitch
 import com.github.tvbox.osc.ui.components.SettingsSwitchRow
 import com.github.tvbox.osc.ui.components.ThemeColorPickerSheet
@@ -202,14 +203,21 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                     }
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.theme_nav_bar),
-                        checked = glassConfig.navbarEnabled,
-                        onCheckedChange = { LiquidGlassState.navbarEnabled = it },
+                    val materialOptions = listOf(
+                        stringResource(R.string.theme_nav_material_you),
+                        stringResource(R.string.theme_nav_material_liquid),
+                    )
+                    SettingsOptionMenuRow(
+                        title = stringResource(R.string.theme_nav_material),
+                        valueText = materialOptions[if (glassConfig.navbarEnabled) 1 else 0],
+                        options = materialOptions,
+                        selectedIndex = if (glassConfig.navbarEnabled) 1 else 0,
+                        onSelect = { idx -> LiquidGlassState.navbarEnabled = idx == 1 },
                     )
                 }
                 val uiSettings = UiSettingsState.config
                 val effectiveFloating = glassConfig.navbarEnabled || uiSettings.navFloating
+                val labelsForcedOff = !glassConfig.navbarEnabled && uiSettings.navFloating
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.theme_nav_floating),
@@ -222,9 +230,9 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.theme_nav_show_labels),
-                        subtitle = if (effectiveFloating) stringResource(R.string.theme_nav_show_labels_floating_hint) else null,
-                        checked = if (effectiveFloating) false else uiSettings.navShowLabels,
-                        enabled = !effectiveFloating,
+                        subtitle = if (labelsForcedOff) stringResource(R.string.theme_nav_show_labels_floating_hint) else null,
+                        checked = if (labelsForcedOff) false else uiSettings.navShowLabels,
+                        enabled = !labelsForcedOff,
                         onCheckedChange = { UiSettingsState.navShowLabels = it },
                     )
                 }

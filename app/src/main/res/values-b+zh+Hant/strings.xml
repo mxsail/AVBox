@@ -672,4 +672,7 @@
     <string name="download_cellular_message">目前未連線 Wi-Fi，是否仍繼續使用行動網路下載所選劇集？</string>
     <string name="download_cellular_confirm">繼續下載</string>
     <string name="download_offline_playing">正在播放本地離線快取</string>
+    <string name="theme_nav_material">底欄材質</string>
+    <string name="theme_nav_material_you">Material Design 3 Expressive</string>
+    <string name="theme_nav_material_liquid">液態玻璃</string>
 </resources>

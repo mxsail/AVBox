@@ -7,7 +7,9 @@ object NavMetrics {
 
     const val MARGIN_DP = 16
 
-    const val BAR_CROSS_DP = 64
+    const val BAR_CROSS_DP = 56
+
+    const val FLOATING_MAX_WIDTH_DP = 240
 
     const val SLOT_MAIN_DP = 56
 

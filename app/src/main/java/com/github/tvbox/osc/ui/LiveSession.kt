@@ -69,6 +69,8 @@ internal class LiveSession(
     private val livePlayerManager = LivePlayerManager()
     private var exitingLivePlay = false
     private var started = false
+    @Volatile
+    var active: Boolean = true
     private var nowday = Date()
 
     private val epgController: LiveEpgController = LiveEpgController(object : LiveEpgController.Host {
@@ -296,12 +298,12 @@ internal class LiveSession(
     }
 
     fun onResume() {
-        if (!started) return
+        if (!started || !active) return
         applyStatusBarAppearance()
         exitingLivePlay = false
         val takenOverByVod = PlaybackService.peek()?.enterLiveState() ?: false
         rebindLiveControllerIfNeeded()
-        if (takenOverByVod) {
+        if (takenOverByVod || kernelView?.mediaPlayer == null) {
             replayCurrentChannelAfterTakeover()
         } else {
             kernelView?.resume()
@@ -310,6 +312,14 @@ internal class LiveSession(
 
     fun onPause() {
         if (!started) return
+        cancelSourceSwitchCountdown()
+        epgController.cancelPending()
+        if (!active) {
+            channelSourceLoader.cancelAll()
+            overlay.hideSwitchChannelSnapshot()
+            releasePlayerKernel()
+            return
+        }
         if (!exitingLivePlay) kernelView?.pause()
     }
 
@@ -377,6 +387,7 @@ internal class LiveSession(
     }
 
     private fun replayCurrentChannelAfterTakeover() {
+        if (!active) return
         val item = currentLiveChannelItem ?: return
         val videoView = kernelView ?: return
         vm.setLookBackIndex(-1)
@@ -399,6 +410,7 @@ internal class LiveSession(
 
     private fun handleAutoSourceSwitch(state: PlayState) {
         cancelSourceSwitchCountdown()
+        if (!active) return
         when (state) {
             PlayState.IDLE, PlayState.PAUSED -> {}
             PlayState.PREPARED, PlayState.BUFFERED, PlayState.PLAYING -> {
@@ -459,6 +471,7 @@ internal class LiveSession(
     }
 
     private fun playChannel(channelGroupIndex: Int, liveChannelIndex: Int, changeSource: Boolean): Boolean {
+        if (!active) return false
         if ((channelGroupIndex == currentChannelGroupIndex && liveChannelIndex == currentLiveChannelIndex && !changeSource)
             || (changeSource && currentLiveChannelItem?.sourceNum == 1)
         ) {

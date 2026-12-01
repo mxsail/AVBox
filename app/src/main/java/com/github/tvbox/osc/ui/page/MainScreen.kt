@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -77,9 +78,10 @@ import com.github.tvbox.osc.ui.components.LocalSheetHost
 import com.github.tvbox.osc.ui.components.SheetHost
 import com.github.tvbox.osc.ui.components.SheetHostState
 import com.github.tvbox.osc.ui.currentWindowWidthClass
+import com.github.tvbox.osc.ui.navbar.BottomBarTabItem
 import com.github.tvbox.osc.ui.navbar.FloatingNavBar
 import com.github.tvbox.osc.ui.navbar.GlassTabItem
-import com.github.tvbox.osc.ui.navbar.MaterialExpressiveNavBar
+import com.github.tvbox.osc.ui.navbar.LiquidBottomBar
 import com.github.tvbox.osc.ui.navbar.NavAxis
 import com.github.tvbox.osc.ui.navbar.NavMetrics
 import com.github.tvbox.osc.ui.settings.UiSettingsState
@@ -242,6 +244,9 @@ private fun MainContent() {
     val glassTabs = remember(tabLabels) {
         AppTab.entries.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index]) }
     }
+    val bottomBarTabs = remember(tabLabels) {
+        AppTab.entries.mapIndexed { index, tab -> BottomBarTabItem(tab.icon, tabLabels[index]) }
+    }
     CompositionLocalProvider(
         LocalSheetHost provides sheetHost,
         LocalTopBarGlassPauseRecording provides pauseTopBarRecording,
@@ -252,14 +257,15 @@ private fun MainContent() {
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
                     if (surfaceNavVisible && !railMode && !materialFloating && !liveFullScreen) {
-                        MaterialExpressiveNavBar(
-                            tabs = glassTabs,
+                        LiquidBottomBar(
+                            tabs = bottomBarTabs,
                             selectedIndex = pagerState.targetPage,
                             onTabSelected = selectTab,
                             floating = false,
+                            showLabels = navConfig.navShowLabels,
+                            isLiquid = false,
                             navInsetBottom = navInsetBottom,
                             pageScrollFraction = scrollFraction,
-                            showLabels = navConfig.navShowLabels,
                         )
                     }
                 },
@@ -305,46 +311,27 @@ private fun MainContent() {
                     }
                 }
             }
-            if (materialFloating && !liveFullScreen) {
-                MaterialExpressiveNavBar(
-                    tabs = glassTabs,
+            if (!railMode && (materialFloating || liquidGlassEnabled) && !liveFullScreen) {
+                LiquidBottomBar(
+                    tabs = bottomBarTabs,
                     selectedIndex = pagerState.targetPage,
                     onTabSelected = selectTab,
                     floating = true,
+                    showLabels = navConfig.navShowLabels,
+                    isLiquid = liquidGlassEnabled,
                     navInsetBottom = navInsetBottom,
+                    backdrop = liquidBackdrop,
                     pageScrollFraction = scrollFraction,
-                    showLabels = false,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
-            if (liquidGlassEnabled && !liveFullScreen) {
-                val homeHorizontal = HomeSettings.layoutFlow.collectAsStateWithLifecycle().value ==
-                    HomeSettings.HomeLayout.Horizontal
-                if (navAxis == NavAxis.Horizontal && !homeHorizontal) {
-                    val scrimColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(navBandExtent)
-                            .align(Alignment.BottomCenter)
-                            .background(Brush.verticalGradient(0f to Color.Transparent, 1f to scrimColor)),
-                    )
-                }
+            if (railMode && liquidGlassEnabled && !liveFullScreen) {
                 Box(
-                    modifier = if (navAxis == NavAxis.Horizontal) {
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(horizontal = 16.dp)
-                            .padding(bottom = NavMetrics.MARGIN_DP.dp)
-                    } else {
-                        Modifier
-                            .align(Alignment.CenterStart)
-                            .windowInsetsPadding(WindowInsets.systemBars)
-                            .padding(vertical = 16.dp)
-                            .padding(start = NavMetrics.MARGIN_DP.dp)
-                    },
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .windowInsetsPadding(WindowInsets.systemBars)
+                        .padding(vertical = 16.dp)
+                        .padding(start = NavMetrics.MARGIN_DP.dp),
                 ) {
                     FloatingNavBar(
                         backdrop = liquidBackdrop,
