@@ -127,6 +127,11 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             register(KVKeys.NAV_SHOW_LABELS, true)
             register(KVKeys.THEME_PURE_BLACK, false)
             register(KVKeys.TMDB_ENABLE, false)
+            register(KVKeys.DOWNLOAD_CONCURRENT, 2)
+            register(KVKeys.DOWNLOAD_HLS_THREADS, 3)
+            register(KVKeys.DOWNLOAD_ALLOW_CELLULAR, false)
+            register(KVKeys.DOWNLOAD_MERGE_MP4, true)
+            register(KVKeys.DOWNLOAD_CUSTOM_PATH, "")
 
             register(KVKeys.LIQUID_GLASS_BLUR, 0f)
             register(KVKeys.LIQUID_GLASS_DISTORTION, 0f)

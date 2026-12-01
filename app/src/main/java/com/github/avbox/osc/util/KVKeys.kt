@@ -132,4 +132,9 @@ object KVKeys {
     const val TMDB_IMAGE_BASE = "tmdb_image_base"
     const val TMDB_API_BASE_DEFAULT = "https://api.tmdb.org"
     const val TMDB_IMAGE_BASE_DEFAULT = "https://images.tmdb.org/t/p"
+    const val DOWNLOAD_CONCURRENT = "download_concurrent"
+    const val DOWNLOAD_HLS_THREADS = "download_hls_threads"
+    const val DOWNLOAD_ALLOW_CELLULAR = "download_allow_cellular"
+    const val DOWNLOAD_MERGE_MP4 = "download_merge_mp4"
+    const val DOWNLOAD_CUSTOM_PATH = "download_custom_path"
 }

@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -110,10 +111,18 @@
             android:name=".ui.RecordsActivity" />
         <activity
             android:name=".ui.FollowingActivity" />
+        <activity
+            android:name=".ui.DownloadManageActivity" />
+        <activity
+            android:name=".ui.DownloadSettingActivity" />
 
         <service
             android:name=".dlna.DLNACastService"
             android:exported="false" />
+        <service
+            android:name=".download.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <receiver
             android:name=".receiver.SearchReceiver"

@@ -209,6 +209,22 @@ class PlaybackStarter(private val host: Host) {
 
         val seriesUrl = requireNotNull(vs.url)
         val thunderGen = host.resolverCurrentGen()
+        if (!prepareOnly) {
+            val completed = kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+                com.github.avbox.osc.download.DownloadTaskManager.getCompletedByUrl(seriesUrl)
+            }
+            if (completed != null) {
+                val localPath = completed.localFilePath
+                val offlineUri = if (localPath.startsWith("content://")) {
+                    localPath
+                } else {
+                    android.net.Uri.fromFile(java.io.File(localPath)).toString()
+                }
+                host.view()?.showTip(PlaybackController.str(R.string.download_offline_playing), true, false)
+                playUrl(thunderGen, offlineUri, null)
+                return
+            }
+        }
         val magnetPending = Thunder.isMagnetUrl(seriesUrl)
         if (Thunder.play(seriesUrl, object : Thunder.ThunderCallback {
                 override fun status(code: Int, info: String) {
@@ -277,7 +293,7 @@ class PlaybackStarter(private val host: Host) {
             goPlayUrl(target, headers)
             return
         }
-        if (target.startsWith("http://127.0.0.1") || !target.contains(".m3u8")) {
+        if (target.startsWith("http://127.0.0.1") || target.startsWith("file://") || target.startsWith("content://") || !target.contains(".m3u8")) {
             goPlayUrl(target, headers)
             return
         }

@@ -26,11 +26,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,7 +58,10 @@ import coil3.compose.AsyncImage
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.TmdbEpisode
 import com.github.avbox.osc.bean.VodInfo
+import com.github.avbox.osc.data.DownloadEpisode
 import com.github.avbox.osc.data.EpisodeMatcher
+import com.github.avbox.osc.download.DownloadTaskManager
+import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.theme.filterChipColors
@@ -75,6 +80,7 @@ internal fun EpisodeRow(
     playIndex: Int,
     currentFlag: String?,
 ) {
+    var showDownloadSheet by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -95,6 +101,12 @@ internal fun EpisodeRow(
                     .weight(1f)
                     .padding(start = 8.dp),
             )
+            PillAction(
+                iconRes = R.drawable.ic_lucide_download,
+                text = stringResource(R.string.detail_download),
+                onClick = { showDownloadSheet = true },
+            )
+            Spacer(Modifier.width(2.dp))
             PillAction(
                 iconRes = if (info.reverseSort) {
                     R.drawable.ic_episode_order_asc
@@ -164,6 +176,190 @@ internal fun EpisodeRow(
                 }
             }
         }
+    }
+    if (showDownloadSheet) {
+        DownloadEpisodePickerSheet(
+            info = info,
+            episodes = episodes,
+            currentFlag = currentFlag.orEmpty(),
+            onDismiss = { showDownloadSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun DownloadEpisodePickerSheet(
+    info: VodInfo,
+    episodes: List<VodInfo.VodSeries>,
+    currentFlag: String,
+    onDismiss: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val allTasks by DownloadTaskManager.tasks.collectAsState()
+    val sourceKey = info.sourceKey.orEmpty()
+    val vodId = info.id.orEmpty()
+    val existingIndices = remember(allTasks, sourceKey, vodId, currentFlag) {
+        allTasks
+            .filter {
+                it.sourceKey == sourceKey &&
+                    it.vodId == vodId &&
+                    it.flag == currentFlag &&
+                    it.status != DownloadEpisode.STATUS_FAILED
+            }
+            .map { it.episodeIndex }
+            .toSet()
+    }
+    var selectedIndices by remember(episodes, existingIndices) {
+        mutableStateOf(emptySet<Int>())
+    }
+    var pendingEnqueue by remember { mutableStateOf<List<DownloadEpisode>?>(null) }
+
+    val selectableIndices = remember(episodes, existingIndices) {
+        episodes.indices.filter { it !in existingIndices }
+    }
+    val allSelected = selectableIndices.isNotEmpty() && selectedIndices.containsAll(selectableIndices)
+
+    fun buildTasks(): List<DownloadEpisode> {
+        val now = System.currentTimeMillis()
+        return selectedIndices.sorted().mapNotNull { idx ->
+            val ep = episodes.getOrNull(idx) ?: return@mapNotNull null
+            DownloadEpisode().apply {
+                this.sourceKey = sourceKey
+                this.vodId = vodId
+                this.vodName = info.name.orEmpty()
+                this.vodPic = info.pic.orEmpty()
+                this.flag = currentFlag
+                this.episodeName = ep.name ?: "第${idx + 1}集"
+                this.episodeIndex = idx
+                this.rawUrl = ep.url.orEmpty()
+                this.createTime = now
+                this.updateTime = now
+            }
+        }
+    }
+
+    AVBoxBottomSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.download_sheet_title),
+        modifier = Modifier.fillMaxHeight(EpisodeSheetHeightFraction),
+    ) {
+        val dismissAnimated = LocalSheetDismiss.current
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    enabled = selectableIndices.isNotEmpty(),
+                    onClick = {
+                        selectedIndices = if (allSelected) emptySet() else selectableIndices.toSet()
+                    },
+                ) {
+                    Text(
+                        stringResource(
+                            if (allSelected) R.string.download_unselect_all
+                            else R.string.download_select_all,
+                        )
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Button(
+                    enabled = selectedIndices.isNotEmpty(),
+                    onClick = {
+                        val tasks = buildTasks()
+                        if (tasks.isEmpty()) return@Button
+                        if (DownloadTaskManager.needsCellularConfirm()) {
+                            pendingEnqueue = tasks
+                        } else {
+                            DownloadTaskManager.enqueue(tasks)
+                            android.widget.Toast.makeText(
+                                context,
+                                "已加入下载队列 (${tasks.size} 集)",
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                            dismissAnimated()
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.download_start_count, selectedIndices.size))
+                }
+            }
+
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 8.dp,
+                    bottom = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding() + 16.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                gridItemsIndexed(episodes) { index, ep ->
+                    val already = index in existingIndices
+                    val checked = index in selectedIndices
+                    FilterChip(
+                        selected = checked || already,
+                        enabled = !already,
+                        onClick = {
+                            selectedIndices = if (checked) selectedIndices - index else selectedIndices + index
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp),
+                        label = {
+                            val title = ep.name ?: (index + 1).toString()
+                            Text(
+                                text = if (already) "$title ✓" else title,
+                                maxLines = 1,
+                                softWrap = false,
+                                textAlign = TextAlign.Center,
+                                fontSize = 13.sp,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        },
+                        contentPadding = PaddingValues(horizontal = 6.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = MaterialTheme.colorScheme.filterChipColors(),
+                    )
+                }
+            }
+        }
+    }
+
+    pendingEnqueue?.let { tasksToStart ->
+        AVBoxAlertDialog(
+            onDismissRequest = { pendingEnqueue = null },
+            title = { Text(stringResource(R.string.download_cellular_title)) },
+            text = { Text(stringResource(R.string.download_cellular_message)) },
+            dismissButton = {
+                TextButton(onClick = { pendingEnqueue = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingEnqueue = null
+                    DownloadTaskManager.setTempAllowCellular(true)
+                    DownloadTaskManager.enqueue(tasksToStart)
+                    android.widget.Toast.makeText(
+                        context,
+                        "已加入下载队列 (${tasksToStart.size} 集)",
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                    onDismiss()
+                }) {
+                    Text(stringResource(R.string.download_cellular_confirm))
+                }
+            },
+        )
     }
 }
 

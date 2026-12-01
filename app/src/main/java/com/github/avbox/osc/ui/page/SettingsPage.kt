@@ -44,6 +44,7 @@ import com.github.avbox.osc.R
 import com.github.avbox.osc.io.FileUtils
 import com.github.avbox.osc.net.HttpClients
 import com.github.avbox.osc.ui.ConfigManageActivity
+import com.github.avbox.osc.ui.DownloadManageActivity
 import com.github.avbox.osc.ui.FollowingActivity
 import com.github.avbox.osc.ui.PlaySettingsActivity
 import com.github.avbox.osc.ui.PreferenceSettingsActivity
@@ -186,12 +187,20 @@ fun SettingsPage(
                         onClick = { RecordsActivity.start(context) },
                     )
                 }
-                SettingsCard(SettingsCardPosition.LAST) {
+                SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsRow(
                         title = stringResource(R.string.tab_following),
                         subtitle = stringResource(R.string.settings_following_subtitle),
                         iconRes = R.drawable.ic_tab_following,
                         onClick = { FollowingActivity.start(context) },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.LAST) {
+                    SettingsRow(
+                        title = stringResource(R.string.download_manage_title),
+                        subtitle = stringResource(R.string.settings_download_subtitle),
+                        iconRes = R.drawable.ic_lucide_download,
+                        onClick = { DownloadManageActivity.start(context) },
                     )
                 }
             }

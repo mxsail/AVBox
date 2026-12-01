@@ -63,6 +63,7 @@ class App : Application() {
         bootMark("controlManager")
         Probe.trace("boot:appDataManager") { AppDataManager.init() }
         bootMark("appDataManager")
+        com.github.avbox.osc.download.DownloadTaskManager.recoverOnStart()
         Probe.trace("boot:autoSize") {
             AutoSizeConfig.getInstance().setCustomFragment(true).unitsManager
                 .setSupportDP(false)
