@@ -40,8 +40,8 @@ import com.github.tvbox.osc.util.SearchSettingsState
 import com.github.tvbox.osc.util.HomeSettings
 
 private val SourceCardShapeLeft = RoundedCornerShape(
-    topStart = 28.dp,
-    bottomStart = 28.dp,
+    topStart = 20.dp,
+    bottomStart = 20.dp,
     topEnd = 4.dp,
     bottomEnd = 4.dp,
 )
@@ -49,11 +49,11 @@ private val SourceCardShapeLeft = RoundedCornerShape(
 private val SourceCardShapeRight = RoundedCornerShape(
     topStart = 4.dp,
     bottomStart = 4.dp,
-    topEnd = 28.dp,
-    bottomEnd = 28.dp,
+    topEnd = 20.dp,
+    bottomEnd = 20.dp,
 )
 
-private val ExactCardShape = RoundedCornerShape(28.dp)
+private val ExactCardShape = RoundedCornerShape(20.dp)
 
 @Composable
 fun SearchSettingsSheet(

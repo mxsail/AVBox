@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.tvbox.osc.R
 
-private val HeaderCardShape = RoundedCornerShape(32.dp)
+private val HeaderCardShape = RoundedCornerShape(20.dp)
 
 private val VersionPillShape = RoundedCornerShape(24.dp)
 

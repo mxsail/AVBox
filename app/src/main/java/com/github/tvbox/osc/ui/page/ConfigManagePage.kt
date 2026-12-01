@@ -542,7 +542,7 @@ private fun SubscribeCard(
     onLongClick: () -> Unit,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(20.dp)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,

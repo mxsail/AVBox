@@ -178,31 +178,6 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
 
             SettingsGroup(title = stringResource(R.string.theme_app_effects)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RowLeadingIcon(R.drawable.ic_theme_liquid_glass, enabled = true)
-                            Text(
-                                text = stringResource(R.string.theme_liquid_glass),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = { LiquidGlassState.restoreDefaults() }) {
-                                Text(stringResource(R.string.theme_reset))
-                            }
-                        }
-                        Text(
-                            text = stringResource(R.string.theme_liquid_glass_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
                     val materialOptions = listOf(
                         stringResource(R.string.theme_nav_material_you),
                         stringResource(R.string.theme_nav_material_liquid),
@@ -236,47 +211,74 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                         onCheckedChange = { UiSettingsState.navShowLabels = it },
                     )
                 }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
+                SettingsCard(if (glassConfig.navbarEnabled) SettingsCardPosition.MIDDLE else SettingsCardPosition.LAST) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.theme_app_controls),
                         checked = glassConfig.controlsEnabled,
                         onCheckedChange = { LiquidGlassState.controlsEnabled = it },
                     )
                 }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
-                    GlassSliderRow(
-                        title = stringResource(R.string.theme_blur),
-                        value = blurValue,
-                        valueRange = LiquidGlassState.BLUR_RANGE,
-                        onValueChange = { blurValue = it },
-                        onValueChangeFinished = { LiquidGlassState.blurDp = blurValue },
-                    )
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
-                    GlassSliderRow(
-                        title = stringResource(R.string.theme_distortion),
-                        value = distortionValue,
-                        valueRange = LiquidGlassState.DISTORTION_RANGE,
-                        onValueChange = { distortionValue = it },
-                        onValueChangeFinished = { LiquidGlassState.distortionDp = distortionValue },
-                    )
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
-                    GlassSliderRow(
-                        title = stringResource(R.string.theme_translucency),
-                        value = translucencyValue,
-                        valueRange = LiquidGlassState.TRANSLUCENCY_RANGE,
-                        onValueChange = { translucencyValue = it },
-                        onValueChangeFinished = { LiquidGlassState.translucency = translucencyValue },
-                        valueText = "${(translucencyValue * 100f).roundToInt()}%",
-                    )
-                }
-                SettingsCard(SettingsCardPosition.LAST) {
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.theme_dispersion),
-                        checked = glassConfig.dispersion,
-                        onCheckedChange = { LiquidGlassState.dispersion = it },
-                    )
+                if (glassConfig.navbarEnabled) {
+                    SettingsCard(SettingsCardPosition.MIDDLE) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RowLeadingIcon(R.drawable.ic_theme_liquid_glass, enabled = true)
+                                Text(
+                                    text = stringResource(R.string.theme_liquid_glass),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { LiquidGlassState.restoreDefaults() }) {
+                                    Text(stringResource(R.string.theme_reset))
+                                }
+                            }
+                            Text(
+                                text = stringResource(R.string.theme_liquid_glass_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    SettingsCard(SettingsCardPosition.MIDDLE) {
+                        GlassSliderRow(
+                            title = stringResource(R.string.theme_blur),
+                            value = blurValue,
+                            valueRange = LiquidGlassState.BLUR_RANGE,
+                            onValueChange = { blurValue = it },
+                            onValueChangeFinished = { LiquidGlassState.blurDp = blurValue },
+                        )
+                    }
+                    SettingsCard(SettingsCardPosition.MIDDLE) {
+                        GlassSliderRow(
+                            title = stringResource(R.string.theme_distortion),
+                            value = distortionValue,
+                            valueRange = LiquidGlassState.DISTORTION_RANGE,
+                            onValueChange = { distortionValue = it },
+                            onValueChangeFinished = { LiquidGlassState.distortionDp = distortionValue },
+                        )
+                    }
+                    SettingsCard(SettingsCardPosition.MIDDLE) {
+                        GlassSliderRow(
+                            title = stringResource(R.string.theme_translucency),
+                            value = translucencyValue,
+                            valueRange = LiquidGlassState.TRANSLUCENCY_RANGE,
+                            onValueChange = { translucencyValue = it },
+                            onValueChangeFinished = { LiquidGlassState.translucency = translucencyValue },
+                            valueText = "${(translucencyValue * 100f).roundToInt()}%",
+                        )
+                    }
+                    SettingsCard(SettingsCardPosition.LAST) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.theme_dispersion),
+                            checked = glassConfig.dispersion,
+                            onCheckedChange = { LiquidGlassState.dispersion = it },
+                        )
+                    }
                 }
             }
 
