@@ -3,12 +3,12 @@ package com.github.catvod.crawler
 import android.util.Log
 
 import com.github.catvod.crawler.js.JsSpider
-import com.github.avbox.osc.io.FileUtils
-import com.github.avbox.osc.util.AppContextHolder
-import com.github.avbox.osc.util.AppLog
-import com.github.avbox.osc.util.MD5
-import com.github.avbox.osc.util.RegexUtils
-import com.github.avbox.osc.util.net.Http
+import com.github.tvbox.osc.io.FileUtils
+import com.github.tvbox.osc.util.AppContextHolder
+import com.github.tvbox.osc.util.AppLog
+import com.github.tvbox.osc.util.MD5
+import com.github.tvbox.osc.util.RegexUtils
+import com.github.tvbox.osc.util.net.Http
 
 import java.io.File
 import java.io.FileOutputStream

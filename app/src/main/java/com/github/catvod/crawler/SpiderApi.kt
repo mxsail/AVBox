@@ -7,10 +7,10 @@ import android.util.Base64
 import android.view.Surface
 import android.view.WindowManager
 
-import com.github.avbox.osc.server.ControlManager
-import com.github.avbox.osc.util.AppContextHolder
-import com.github.avbox.osc.util.ActivityStack
-import com.github.avbox.osc.util.AppLog
+import com.github.tvbox.osc.server.ControlManager
+import com.github.tvbox.osc.util.AppContextHolder
+import com.github.tvbox.osc.util.ActivityStack
+import com.github.tvbox.osc.util.AppLog
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
