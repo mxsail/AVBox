@@ -77,7 +77,8 @@
             android:name=".ui.DetailActivity"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize" />
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout" />
         <activity
             android:name=".ui.MusicPlayerActivity"
             android:configChanges="orientation|screenSize" />

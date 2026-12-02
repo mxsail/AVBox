@@ -413,6 +413,13 @@
     <string name="settings_play_prefer_aac">Prefer AAC</string>
     <string name="settings_music_page">Music Player Page</string>
     <string name="settings_music_page_subtitle">Open automatically for audio-only content</string>
+    <string name="settings_play_background_mode">Background Playback</string>
+    <string name="settings_play_background_off">Off</string>
+    <string name="settings_play_background_audio">Background Audio</string>
+    <string name="settings_play_background_pip">Picture-in-Picture</string>
+    <string name="player_pip">Picture-in-Picture</string>
+    <string name="player_pip_prev">Previous</string>
+    <string name="player_pip_next">Next</string>
 
     <string name="toast_config_parse_failed">Failed to parse config</string>
     <string name="toast_config_fetch_failed">Failed to fetch config\n%1$s</string>

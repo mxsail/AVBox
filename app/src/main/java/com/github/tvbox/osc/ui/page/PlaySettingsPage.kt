@@ -192,13 +192,28 @@ fun PlaySettingsScreen(onNavigateBack: () -> Unit) {
                         onCheckedChange = { PlaybackSettingsState.preferAac = it },
                     )
                 }
-                SettingsCard(SettingsCardPosition.LAST) {
+                SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.settings_music_page),
                         leadingIconRes = R.drawable.ic_music_page,
                         subtitle = stringResource(R.string.settings_music_page_subtitle),
                         checked = UiSettingsState.config.musicAutoOpenPage,
                         onCheckedChange = { UiSettingsState.musicAutoOpenPage = it },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.LAST) {
+                    val bgOptions = listOf(
+                        stringResource(R.string.settings_play_background_off),
+                        stringResource(R.string.settings_play_background_audio),
+                        stringResource(R.string.settings_play_background_pip),
+                    )
+                    SettingsOptionMenuRow(
+                        title = stringResource(R.string.settings_play_background_mode),
+                        leadingIconRes = R.drawable.ic_lucide_pip,
+                        valueText = bgOptions[config.backgroundPlayMode.coerceIn(0, 2)],
+                        options = bgOptions,
+                        selectedIndex = config.backgroundPlayMode.coerceIn(0, 2),
+                        onSelect = { idx -> PlaybackSettingsState.backgroundPlayMode = idx },
                     )
                 }
             }

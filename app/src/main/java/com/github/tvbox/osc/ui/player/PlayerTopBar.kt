@@ -79,6 +79,14 @@ internal fun PlayerActionIcons(
             onClick = actions::onCastClicked,
         )
         PlayerActionIconButton(
+            iconRes = R.drawable.ic_lucide_pip,
+            contentDescription = stringResource(R.string.player_pip),
+            box = size,
+            iconSize = iconSize,
+            expand = spread,
+            onClick = actions::onPipClicked,
+        )
+        PlayerActionIconButton(
             iconRes = R.drawable.player_ic_menu_subtitle,
             contentDescription = stringResource(R.string.player_menu_subtitle),
             box = size,

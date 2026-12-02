@@ -2,6 +2,7 @@ package com.github.tvbox.osc.ui
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -17,11 +18,14 @@ import com.github.tvbox.osc.bean.LiveSettingGroup
 import com.github.tvbox.osc.player.KernelDecision
 import com.github.tvbox.osc.player.KernelReusePolicy
 import com.github.tvbox.osc.player.LivePlayerManager
+import com.github.tvbox.osc.player.PlaybackHostApi
 import com.github.tvbox.osc.player.PlaybackService
+import com.github.tvbox.osc.player.PlaybackSession
 import com.github.tvbox.osc.player.PlayerKernelView
 import com.github.tvbox.osc.player.controller.ComposeLiveController
 import com.github.tvbox.osc.player.core.PlayState
 import com.github.tvbox.osc.player.state.CastSheetState
+import com.github.tvbox.osc.player.state.PlaybackSettingsState
 import com.github.tvbox.osc.player.engine.MediaSources
 import com.github.tvbox.osc.ui.base.BaseActivity
 import com.github.tvbox.osc.ui.settings.LiveSettingsState
@@ -297,8 +301,66 @@ internal class LiveSession(
         initLiveSettingGroupList()
     }
 
+    private val livePlaybackHost = object : PlaybackHostApi {
+        override fun setData(session: PlaybackSession) = Unit
+        override fun play(reset: Boolean) = Unit
+        override fun playNext(rmProgress: Boolean) {
+            playNext()
+            updateLiveMediaSession(true)
+        }
+        override fun playPrevious() {
+            playPrevious()
+            updateLiveMediaSession(true)
+        }
+        override fun selectQuality(position: Int): Boolean = false
+        override fun setPreviewMode(previewMode: Boolean) = Unit
+        override fun toggleControllerControls() = Unit
+        override fun onBackPressed(): Boolean = false
+        override fun setExitingPreview(exitingPreview: Boolean) = Unit
+        override fun setPlayTitle(show: Boolean) = Unit
+        override fun stopForSourceSwitch(tip: String) = Unit
+        override fun clearSourceSwitchTip() = Unit
+        override fun showCast() = Unit
+        override fun onLocalSubtitlePicked(uri: Uri) = Unit
+        override fun hostResume() = Unit
+        override fun hostPause() = Unit
+        override fun hostDestroy() = Unit
+        override fun resumeFromMediaSession() {
+            kernelView?.resume()
+            updateLiveMediaSession(true)
+        }
+        override fun pauseFromMediaSession() {
+            kernelView?.pause()
+            updateLiveMediaSession(false)
+        }
+        override fun stopFromMediaSession() {
+            kernelView?.pause()
+            PlaybackService.stopSession(activity, this)
+        }
+        override fun seekFromMediaSession(position: Long) = Unit
+    }
+
+    private fun updateLiveMediaSession(playing: Boolean) {
+        if (!PlaybackService.isSupported(activity)) return
+        val item = currentLiveChannelItem ?: return
+        val info = vm.state.value.channelInfo
+        val title = item.channelName?.takeIf { it.isNotBlank() } ?: "TVBox"
+        val subtitle = info.sourceText
+        PlaybackService.updateSession(
+            activity,
+            livePlaybackHost,
+            title,
+            subtitle,
+            null,
+            0L,
+            0L,
+            playing,
+        )
+    }
+
     fun onResume() {
         if (!started || !active) return
+        PlaybackService.stopSession(activity, livePlaybackHost)
         applyStatusBarAppearance()
         exitingLivePlay = false
         val takenOverByVod = PlaybackService.peek()?.enterLiveState() ?: false
@@ -315,12 +377,22 @@ internal class LiveSession(
         cancelSourceSwitchCountdown()
         epgController.cancelPending()
         if (!active) {
+            PlaybackService.stopSession(activity, livePlaybackHost)
             channelSourceLoader.cancelAll()
             overlay.hideSwitchChannelSnapshot()
             releasePlayerKernel()
             return
         }
-        if (!exitingLivePlay) kernelView?.pause()
+        if (!exitingLivePlay) {
+            val keepInBg = PlaybackSettingsState.config.backgroundPlayMode == 1 &&
+                !activity.isFinishing &&
+                kernelView?.isPlaying == true
+            if (keepInBg) {
+                updateLiveMediaSession(true)
+            } else {
+                kernelView?.pause()
+            }
+        }
     }
 
     fun onConfigurationChanged(newConfig: Configuration) {
@@ -332,6 +404,7 @@ internal class LiveSession(
 
     fun dispose() {
         if (!started) return
+        PlaybackService.stopSession(activity, livePlaybackHost)
         overlay.hideSwitchChannelSnapshot()
         PlaybackService.peek()?.exitLive()
         kernelView = null

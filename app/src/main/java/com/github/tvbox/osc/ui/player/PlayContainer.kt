@@ -3,6 +3,7 @@ package com.github.tvbox.osc.ui.player
 import android.app.Activity
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
@@ -33,6 +34,7 @@ import com.github.tvbox.osc.player.engine.MediaSources
 import com.github.tvbox.osc.player.controller.PlayerControlApi
 import com.github.tvbox.osc.player.danmu.DanmuLoadController
 import com.github.tvbox.osc.player.state.CastSheetState
+import com.github.tvbox.osc.player.state.PlaybackSettingsState
 import com.github.tvbox.osc.player.state.PlayerUiState
 import com.github.tvbox.osc.player.core.PlayState
 import com.github.tvbox.osc.util.HistoryHelper
@@ -220,7 +222,10 @@ class PlayContainer(activity: Activity) : FrameLayout(activity), CustomAdapt, Pl
         )
         hostSuspended = true
         val view = kernelView
-        if (view != null && !previewExiting && !scheduler.isConfirmedAudioOnly()) {
+        val hostActivity = context as? Activity
+        val keepPlayingInPip = hostActivity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && hostActivity.isInPictureInPictureMode
+        val keepPlayingInBg = PlaybackSettingsState.config.backgroundPlayMode == 1 && hostActivity?.isFinishing != true
+        if (view != null && !previewExiting && !scheduler.isConfirmedAudioOnly() && !keepPlayingInPip && !keepPlayingInBg) {
             if (playerController != null) playerController.setLifecyclePaused(view.isPlaying)
             view.pause()
         }

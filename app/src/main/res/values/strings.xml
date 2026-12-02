@@ -413,6 +413,13 @@
     <string name="settings_play_prefer_aac">AAC 优先</string>
     <string name="settings_music_page">音乐播放页</string>
     <string name="settings_music_page_subtitle">识别为纯音频时自动打开</string>
+    <string name="settings_play_background_mode">后台播放模式</string>
+    <string name="settings_play_background_off">关闭</string>
+    <string name="settings_play_background_audio">后台播放</string>
+    <string name="settings_play_background_pip">画中画小窗</string>
+    <string name="player_pip">小窗播放</string>
+    <string name="player_pip_prev">上一集</string>
+    <string name="player_pip_next">下一集</string>
 
     <string name="toast_config_parse_failed">配置解析失败</string>
     <string name="toast_config_fetch_failed">拉取配置失败\n%1$s</string>

@@ -26,6 +26,7 @@ data class PlaybackSettingsConfig(
     val anime4kEnabled: Boolean,
     val anime4kDeblur: Boolean,
     val subtitleTextStyle: Int,
+    val backgroundPlayMode: Int,
 )
 
 object PlaybackSettingsState {
@@ -53,7 +54,16 @@ object PlaybackSettingsState {
         anime4kEnabled = KV.get(KVKeys.ANIME4K_ENABLED, false),
         anime4kDeblur = KV.get(KVKeys.ANIME4K_DEBLUR, false),
         subtitleTextStyle = KV.get(KVKeys.SUBTITLE_TEXT_STYLE, 0),
+        backgroundPlayMode = KV.get(KVKeys.PLAY_BACKGROUND_MODE, 0).coerceIn(0, 2),
     )
+
+    var backgroundPlayMode: Int
+        get() = current.backgroundPlayMode
+        set(value) {
+            val coerced = value.coerceIn(0, 2)
+            KV.put(KVKeys.PLAY_BACKGROUND_MODE, coerced)
+            current = current.copy(backgroundPlayMode = coerced)
+        }
 
     var playType: Int
         get() = current.playType

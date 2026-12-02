@@ -87,6 +87,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val menuContext = LocalContext.current
     val pageState by vm.pageState.collectAsState()
     val full by vm.fullScreen.collectAsState()
+    val inPip by activity.inPipMode.collectAsState()
     val rotating by vm.rotating.collectAsState()
     val playSignal by vm.playSignal.collectAsState()
     val enteringFullscreen by vm.enteringFullscreen.collectAsState()
@@ -298,7 +299,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                         IntOffset((-slideProgress() * slideWidthPx * ContentSlideRatio).toInt(), 0)
                     },
             ) {
-                if (!fullBox || exitingFullscreen) {
+                if ((!fullBox && !inPip) || (exitingFullscreen && !inPip)) {
                     when (val state = pageState) {
                         is DetailViewModel.PageState.Loading -> {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -332,7 +333,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                         }
                     }
                 }
-                if (!fullBox || exitingFullscreen) {
+                if ((!fullBox && !inPip) || (exitingFullscreen && !inPip)) {
                     DetailTopScrim(
                         modifier = Modifier.align(Alignment.TopCenter),
                         alpha = if (flatHero) 1f else 1f - heroProgress,
@@ -346,7 +347,8 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                     modifier = Modifier
                         .fillMaxSize()
                         .offset {
-                            IntOffset(((1f - slideProgress()) * slideWidthPx).toInt(), 0)
+                            if (inPip) IntOffset.Zero
+                            else IntOffset(((1f - slideProgress()) * slideWidthPx).toInt(), 0)
                         },
                 ) {
                     AndroidView(

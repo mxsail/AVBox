@@ -1,13 +1,25 @@
 package com.github.tvbox.osc.ui
 
+import android.app.PendingIntent
+import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.drawable.Icon
 import android.net.Uri
+import android.os.Build
 import android.os.Looper
+import android.util.Rational
 import android.webkit.WebView
 import android.widget.Toast
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.activity.compose.setContent
 import com.github.tvbox.osc.ui.theme.enableTransparentEdgeToEdge
 import androidx.activity.OnBackPressedCallback
@@ -27,6 +39,7 @@ import com.github.tvbox.osc.player.PlaybackController
 import com.github.tvbox.osc.player.PlaybackService
 import com.github.tvbox.osc.player.engine.MediaSources
 import com.github.tvbox.osc.player.core.PlayState
+import com.github.tvbox.osc.player.state.PlaybackSettingsState
 import com.github.tvbox.osc.ui.player.PlayContainer
 import com.github.tvbox.osc.ui.settings.UiSettingsState
 import com.github.tvbox.osc.ui.theme.AVBoxTheme
@@ -35,14 +48,44 @@ import com.github.tvbox.osc.util.AppLog
 import com.github.tvbox.osc.util.PermissionHelper
 import com.github.tvbox.osc.util.SpiderStorageNotice
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 private const val SYSBAR_APPEARANCE_REASSERT_DELAY_MS = 400L
+private const val ACTION_PIP_CONTROL = "com.github.tvbox.osc.action.PIP_CONTROL"
+private const val EXTRA_PIP_CMD = "cmd"
+private const val PIP_CMD_PREV = 1
+private const val PIP_CMD_PLAY_PAUSE = 2
+private const val PIP_CMD_NEXT = 3
 
 class DetailActivity : BaseActivity(), PageHost {
 
     private val vm: DetailViewModel by lazy {
         ViewModelProvider(this)[DetailViewModel::class.java]
+    }
+
+    private val _inPipMode = MutableStateFlow(false)
+    val inPipMode: StateFlow<Boolean> = _inPipMode.asStateFlow()
+
+    private var pipReceiverRegistered = false
+    private val pipReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != ACTION_PIP_CONTROL) return
+            val container = playContainer ?: return
+            when (intent.getIntExtra(EXTRA_PIP_CMD, 0)) {
+                PIP_CMD_PREV -> container.playPrevious()
+                PIP_CMD_PLAY_PAUSE -> {
+                    val view = container.kernelView
+                    if (view != null) {
+                        if (view.isPlaying) view.pause() else view.resume()
+                        updatePipParams()
+                    }
+                }
+                PIP_CMD_NEXT -> container.playNext(false)
+            }
+        }
     }
 
     var playContainer: PlayContainer? by mutableStateOf<PlayContainer?>(null)
@@ -122,6 +165,13 @@ class DetailActivity : BaseActivity(), PageHost {
             }
         })
         vm.initFromIntent(intent)
+        ContextCompat.registerReceiver(
+            this,
+            pipReceiver,
+            IntentFilter(ACTION_PIP_CONTROL),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        pipReceiverRegistered = true
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.compose_view).setContent {
             AVBoxTheme(manageStatusBarIcons = false) {
                 SheetHostScaffold {
@@ -424,11 +474,124 @@ class DetailActivity : BaseActivity(), PageHost {
     }
 
     override fun onPause() {
+        updatePipParams()
         playContainer?.hostPause()
         super.onPause()
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.S &&
+            PlaybackSettingsState.config.backgroundPlayMode == 2 &&
+            playContainer?.isPlaybackActive() == true
+        ) {
+            enterPip()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration,
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        _inPipMode.value = isInPictureInPictureMode
+        val container = playContainer ?: return
+        if (isInPictureInPictureMode) {
+            container.uiState().clearOverlays()
+            container.setPreviewMode(false)
+        } else {
+            container.setPreviewMode(!vm.fullScreen.value)
+            if (lifecycle.currentState == Lifecycle.State.CREATED) {
+                container.kernelView?.pause()
+            } else {
+                applyStatusBarAppearance()
+            }
+        }
+    }
+
+    private fun supportsPip(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun pipRemoteAction(iconRes: Int, cmd: Int, title: String): RemoteAction {
+        val actionIntent = Intent(ACTION_PIP_CONTROL).apply {
+            putExtra(EXTRA_PIP_CMD, cmd)
+            setPackage(packageName)
+        }
+        val pi = PendingIntent.getBroadcast(
+            this,
+            cmd,
+            actionIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return RemoteAction(Icon.createWithResource(this, iconRes), title, title, pi)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun buildPipParams(): PictureInPictureParams {
+        val builder = PictureInPictureParams.Builder()
+        val size = playContainer?.kernelView?.videoSize
+        if (size != null && size.size >= 2 && size[0] > 0 && size[1] > 0) {
+            val ratio = Rational(size[0], size[1])
+            val safe = when {
+                ratio.toFloat() > 2.39f -> Rational(239, 100)
+                ratio.toFloat() < 1f / 2.39f -> Rational(100, 239)
+                else -> ratio
+            }
+            builder.setAspectRatio(safe)
+        } else {
+            builder.setAspectRatio(Rational(16, 9))
+        }
+        val isPlaying = playContainer?.kernelView?.isPlaying == true
+        val actions = listOf(
+            pipRemoteAction(R.drawable.ic_lucide_skip_back, PIP_CMD_PREV, getString(R.string.player_pip_prev)),
+            pipRemoteAction(
+                if (isPlaying) R.drawable.ic_lucide_pause else R.drawable.ic_lucide_play,
+                PIP_CMD_PLAY_PAUSE,
+                getString(R.string.player_play_pause),
+            ),
+            pipRemoteAction(R.drawable.ic_lucide_skip_forward, PIP_CMD_NEXT, getString(R.string.player_pip_next)),
+        )
+        builder.setActions(actions)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val autoEnter = PlaybackSettingsState.config.backgroundPlayMode == 2 &&
+                playContainer?.isPlaybackActive() == true
+            builder.setAutoEnterEnabled(autoEnter)
+        }
+        return builder.build()
+    }
+
+    fun updatePipParams() {
+        if (!supportsPip() || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        try {
+            setPictureInPictureParams(buildPipParams())
+        } catch (_: Throwable) {
+        }
+    }
+
+    fun enterPip() {
+        if (!supportsPip() || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val container = playContainer ?: return
+        vm.dismissEpisodeSheet()
+        container.uiState().clearOverlays()
+        container.setPreviewMode(false)
+        try {
+            enterPictureInPictureMode(buildPipParams())
+        } catch (th: Throwable) {
+            AppLog.e("DetailActivity", th)
+        }
+    }
+
     override fun onDestroy() {
+        if (pipReceiverRegistered) {
+            pipReceiverRegistered = false
+            try {
+                unregisterReceiver(pipReceiver)
+            } catch (_: Throwable) {
+            }
+        }
         playContainer?.cancelCastWait()
         releasePlayContainer()
         vm.destroyEngine()
