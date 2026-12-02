@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.github.tvbox.osc.R
 import com.github.tvbox.osc.api.ApiConfig
 import com.github.tvbox.osc.data.FollowDays
+import com.github.tvbox.osc.ui.components.AVBoxOptionSheet
 import com.github.tvbox.osc.ui.components.FollowReminderSheet
 
 internal val HeroScrollFadeDistance = 300.dp
@@ -64,6 +65,9 @@ internal fun DetailContent(
     val followRecord by vm.follow.collectAsState()
     val description = remember(info.des) { removeHtmlTag(info.des) }
     var followScheduleOpen by rememberSaveable { mutableStateOf(false) }
+    var sourceSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var lineSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var downloadSheetOpen by rememberSaveable { mutableStateOf(false) }
 
     val currentSource = ApiConfig.get().getSource(vm.firstsourceKey)
     val displaySourceName = currentSource?.name ?: vm.firstsourceKey
@@ -86,14 +90,18 @@ internal fun DetailContent(
                 description = description,
                 collected = collected,
                 followed = followRecord != null,
+                currentSourceName = displaySourceName,
                 onPosterPic = onPosterPic,
                 onSeed = onSeed,
                 onBack = { activity.onBackPressedDispatcher.onBackPressed() },
+                onSwitchSource = { sourceSheetOpen = true },
+                onSwitchLine = { lineSheetOpen = true },
                 onPlay = { vm.onPlayRequested(DetailPlaybackEntry.PlayCapsule) },
                 onMusic = { activity.openMusicPlayer() },
                 onCast = { activity.openCast() },
                 onCollect = { vm.toggleCollect() },
                 onFollow = { followScheduleOpen = true },
+                onDownload = { downloadSheetOpen = true },
                 vm = vm,
                 rollPaused = heroRollPaused,
             )
@@ -154,10 +162,6 @@ internal fun DetailContent(
             }
         }
 
-        item(key = "sources") {
-            SourceSection(vm, currentSourceName = displaySourceName)
-        }
-
         item(key = "tmdb_info") {
             TmdbCastSection(vm, info.name, info.en, info.year)
         }
@@ -174,6 +178,46 @@ internal fun DetailContent(
             initialHour = followRecord?.updateHour ?: 21,
             onDismissRequest = { followScheduleOpen = false },
             onSave = { days, hour -> vm.saveFollow(days, hour) },
+        )
+    }
+
+    if (sourceSheetOpen) {
+        val sourceChips by vm.sourceChips.collectAsState()
+        val options = remember(displaySourceName, sourceChips) {
+            listOf(displaySourceName) + sourceChips.map { it.name }.filter { it != displaySourceName }
+        }
+        AVBoxOptionSheet(
+            onDismissRequest = { sourceSheetOpen = false },
+            title = stringResource(R.string.detail_switch_source),
+            options = options,
+            selected = displaySourceName,
+            onSelect = { chosen ->
+                if (chosen != displaySourceName) {
+                    sourceChips.firstOrNull { it.name == chosen }?.let { chip ->
+                        vm.candidateForKey(chip.key)?.let { vm.switchSource(it) }
+                    }
+                }
+            },
+        )
+    }
+
+    if (lineSheetOpen && flags.isNotEmpty()) {
+        val flagNames = remember(flags) { flags.mapNotNull { it.name?.takeIf(String::isNotBlank) } }
+        AVBoxOptionSheet(
+            onDismissRequest = { lineSheetOpen = false },
+            title = stringResource(R.string.detail_line),
+            options = flagNames,
+            selected = currentFlag,
+            onSelect = { chosen -> vm.onFlagClick(chosen) },
+        )
+    }
+
+    if (downloadSheetOpen && episodes.isNotEmpty()) {
+        DownloadEpisodePickerSheet(
+            info = info,
+            episodes = episodes,
+            currentFlag = currentFlag.orEmpty(),
+            onDismiss = { downloadSheetOpen = false },
         )
     }
 }

@@ -152,6 +152,19 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                         onModeSelected = { AppThemeState.mode = it },
                     )
                 }
+                ThemeCard(SettingsCardPosition.MIDDLE) {
+                    val materialOptions = listOf(
+                        stringResource(R.string.theme_nav_material_you),
+                        stringResource(R.string.theme_nav_material_liquid),
+                    )
+                    SettingsOptionMenuRow(
+                        title = stringResource(R.string.theme_nav_material),
+                        valueText = materialOptions[if (glassConfig.navbarEnabled) 1 else 0],
+                        options = materialOptions,
+                        selectedIndex = if (glassConfig.navbarEnabled) 1 else 0,
+                        onSelect = { idx -> LiquidGlassState.setInterfaceMaterial(idx == 1) },
+                    )
+                }
                 ThemeCard(SettingsCardPosition.MIDDLE, enabled = isCustom) {
                     PresetSeedsRow(
                         currentSeed = config.seedArgb,
@@ -177,23 +190,10 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
             }
 
             SettingsGroup(title = stringResource(R.string.theme_app_effects)) {
-                SettingsCard(SettingsCardPosition.FIRST) {
-                    val materialOptions = listOf(
-                        stringResource(R.string.theme_nav_material_you),
-                        stringResource(R.string.theme_nav_material_liquid),
-                    )
-                    SettingsOptionMenuRow(
-                        title = stringResource(R.string.theme_nav_material),
-                        valueText = materialOptions[if (glassConfig.navbarEnabled) 1 else 0],
-                        options = materialOptions,
-                        selectedIndex = if (glassConfig.navbarEnabled) 1 else 0,
-                        onSelect = { idx -> LiquidGlassState.navbarEnabled = idx == 1 },
-                    )
-                }
                 val uiSettings = UiSettingsState.config
                 val effectiveFloating = glassConfig.navbarEnabled || uiSettings.navFloating
                 val labelsForcedOff = !glassConfig.navbarEnabled && uiSettings.navFloating
-                SettingsCard(SettingsCardPosition.MIDDLE) {
+                SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.theme_nav_floating),
                         subtitle = stringResource(R.string.theme_nav_floating_subtitle),
@@ -202,20 +202,13 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                         onCheckedChange = { UiSettingsState.navFloating = it },
                     )
                 }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
+                SettingsCard(if (glassConfig.navbarEnabled) SettingsCardPosition.MIDDLE else SettingsCardPosition.LAST) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.theme_nav_show_labels),
                         subtitle = if (labelsForcedOff) stringResource(R.string.theme_nav_show_labels_floating_hint) else null,
                         checked = if (labelsForcedOff) false else uiSettings.navShowLabels,
                         enabled = !labelsForcedOff,
                         onCheckedChange = { UiSettingsState.navShowLabels = it },
-                    )
-                }
-                SettingsCard(if (glassConfig.navbarEnabled) SettingsCardPosition.MIDDLE else SettingsCardPosition.LAST) {
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.theme_app_controls),
-                        checked = glassConfig.controlsEnabled,
-                        onCheckedChange = { LiquidGlassState.controlsEnabled = it },
                     )
                 }
                 if (glassConfig.navbarEnabled) {

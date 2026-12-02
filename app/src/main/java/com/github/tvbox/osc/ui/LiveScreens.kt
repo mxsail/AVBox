@@ -2,9 +2,18 @@
 
 package com.github.tvbox.osc.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,12 +40,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.Icon
@@ -44,6 +56,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,6 +73,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -83,6 +97,7 @@ import com.github.tvbox.osc.ui.components.SettingsCardPosition
 import com.github.tvbox.osc.ui.components.SettingsGroup
 import com.github.tvbox.osc.ui.components.SettingsOptionRow
 import com.github.tvbox.osc.ui.components.SettingsSwitchRow
+import com.github.tvbox.osc.ui.player.CastSheet
 import com.github.tvbox.osc.ui.theme.cardContainer
 import java.util.ArrayList
 import java.util.Date
@@ -121,15 +136,32 @@ internal fun LiveScreen(
 
             PageState.READY -> LiveReadyContent(state, actions, contentPadding)
         }
-        if (state.epg.sheetVisible) {
+        if (state.epg.sheetVisible && !state.frame.isFullBox) {
             EpgSheet(
                 epg = state.epg,
                 onDismiss = actions.epg.onDismiss,
                 onRowClicked = actions.epg.onRowClicked,
             )
         }
-        if (state.settings.sheetVisible) {
+        if (state.frame.isFullBox) {
+            LiveFullscreenEpgPanel(
+                visible = state.epg.sheetVisible,
+                epg = state.epg,
+                onDismiss = actions.epg.onDismiss,
+                onRowClicked = actions.epg.onRowClicked,
+            )
+        }
+        if (state.settings.sheetVisible && !state.frame.isFullBox) {
             SettingsSheet(
+                settings = state.settings,
+                onItemClick = actions.settings.onItemClick,
+                onItemLongClick = actions.settings.onItemLongClick,
+                onDismiss = actions.settings.onDismiss,
+            )
+        }
+        if (state.frame.isFullBox) {
+            LiveFullscreenSettingsPanel(
+                visible = state.settings.sheetVisible,
                 settings = state.settings,
                 onItemClick = actions.settings.onItemClick,
                 onItemLongClick = actions.settings.onItemLongClick,
@@ -140,6 +172,12 @@ internal fun LiveScreen(
             LivePasswordDialog(
                 onConfirm = actions.page.onPasswordConfirm,
                 onDismiss = actions.page.onPasswordDismiss,
+            )
+        }
+        state.castSheet?.let { castSheet ->
+            CastSheet(
+                sheet = castSheet,
+                onDismiss = actions.player.onCastDismiss,
             )
         }
     }
@@ -214,10 +252,18 @@ private fun LiveReadyContent(
             },
         )
         if (!state.frame.isFullBox) {
-            ChannelInfoSection(info = state.channelInfo, timeshift = state.timeshift, overlay = state.overlay)
-            ChannelListSection(
+            LiveInfoCard(
+                info = state.channelInfo,
+                timeshift = state.timeshift,
+                overlay = state.overlay,
+                onEpgClick = actions.player.onEpgSheetOpen,
+                onCastClick = actions.player.onCastClick,
+                onFullscreenClick = actions.player.onEnterFullscreen,
+                onSettingsClick = actions.player.onSettingsSheetOpen,
+            )
+            LiveChannelBrowser(
                 channelList = state.channelList,
-                onToggleGroup = actions.list.onToggleGroup,
+                onSelectGroup = actions.list.onSelectGroup,
                 onSelectChannel = actions.list.onSelectChannel,
                 contentPadding = contentPadding,
                 modifier = Modifier.weight(1f),
@@ -282,29 +328,42 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                 )
             }
         }
-        if (state.timeshift.isBackState && state.overlay.visible) {
-            TimeshiftBar(
-                timeshift = state.timeshift,
-                paused = state.player.playState == PlayState.PAUSED,
-                onSeek = actions.player.onTimeshiftSeek,
-                onTogglePlay = actions.player.onTimeshiftTogglePlay,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
-        }
-        if (!state.frame.isFullBox) {
-            PlayerCornerButtons(actions.player, Modifier.align(Alignment.TopEnd))
-        } else if (state.overlay.visible) {
-            IconButton(
-                onClick = actions.player.onExitFullscreen,
-                modifier = Modifier.align(Alignment.TopStart),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.live_exit_fullscreen),
-                    tint = Color.White,
+        if (state.frame.isFullBox && state.overlay.visible) {
+            Box(modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) {
+                PlayerCornerButton(
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_left),
+                            contentDescription = stringResource(R.string.live_exit_fullscreen),
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    onClick = actions.player.onExitFullscreen,
                 )
             }
             PlayerCornerButtons(actions.player, Modifier.align(Alignment.TopEnd))
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            ) {
+                if (state.timeshift.isBackState) {
+                    TimeshiftBar(
+                        timeshift = state.timeshift,
+                        paused = state.player.playState == PlayState.PAUSED,
+                        onSeek = actions.player.onTimeshiftSeek,
+                        onTogglePlay = actions.player.onTimeshiftTogglePlay,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                FullscreenBottomControls(
+                    isPlaying = state.player.playState == PlayState.PLAYING,
+                    onTogglePlayPause = actions.player.onTogglePlayPause,
+                    onRefresh = actions.player.onRefresh,
+                    onExitFullscreen = actions.player.onExitFullscreen,
+                )
+            }
         }
     }
 }
@@ -315,10 +374,21 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
         PlayerCornerButton(
             icon = {
                 Icon(
-                    Icons.Filled.Event,
+                    painter = painterResource(R.drawable.ic_lucide_cast),
+                    contentDescription = stringResource(R.string.common_cast),
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                )
+            },
+            onClick = actions.onCastClick,
+        )
+        PlayerCornerButton(
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_lucide_square_list),
                     contentDescription = stringResource(R.string.live_epg),
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             },
             onClick = actions.onEpgSheetOpen,
@@ -326,13 +396,67 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
         PlayerCornerButton(
             icon = {
                 Icon(
-                    Icons.Filled.Settings,
+                    painter = painterResource(R.drawable.ic_lucide_settings),
                     contentDescription = stringResource(R.string.live_settings),
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             },
             onClick = actions.onSettingsSheetOpen,
+        )
+    }
+}
+
+@Composable
+private fun FullscreenBottomControls(
+    isPlaying: Boolean,
+    onTogglePlayPause: () -> Unit,
+    onRefresh: () -> Unit,
+    onExitFullscreen: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlayerCornerButton(
+                icon = {
+                    Icon(
+                        painter = painterResource(
+                            if (isPlaying) R.drawable.ic_lucide_pause else R.drawable.ic_lucide_play,
+                        ),
+                        contentDescription = stringResource(R.string.player_play_pause),
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                onClick = onTogglePlayPause,
+            )
+            PlayerCornerButton(
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_lucide_rotate_ccw),
+                        contentDescription = stringResource(R.string.common_refresh),
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                onClick = onRefresh,
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        PlayerCornerButton(
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_lucide_minimize),
+                    contentDescription = stringResource(R.string.live_exit_fullscreen),
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                )
+            },
+            onClick = onExitFullscreen,
         )
     }
 }
@@ -385,196 +509,628 @@ private fun TimeshiftBar(
 }
 
 @Composable
-private fun ChannelInfoSection(
+private fun LiveInfoCard(
     info: ChannelInfoUi,
     timeshift: LiveTimeshiftUi,
     overlay: LiveOverlayUi,
+    onEpgClick: () -> Unit,
+    onCastClick: () -> Unit,
+    onFullscreenClick: () -> Unit,
+    onSettingsClick: () -> Unit,
 ) {
     if (info.name.isEmpty()) return
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                Text(
-                    text = info.num.toString(),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = info.name,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (timeshift.isBackState) {
-                Text(text = stringResource(R.string.live_replaying), fontSize = 12.sp, color = MaterialTheme.colorScheme.tertiary)
-            } else {
-                Text(text = stringResource(R.string.live_on_air), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
-            }
-            if (info.sourceText.isNotEmpty()) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.cardContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = if (timeshift.isBackState) MaterialTheme.colorScheme.tertiary else Color(0xFFE53935),
+                ) {
+                    Text(
+                        text = if (timeshift.isBackState) stringResource(R.string.live_replaying) else "LIVE",
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = info.sourceText, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = info.name,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .weight(1f)
+                        .basicMarquee(),
+                )
+                IconButton(
+                    onClick = onEpgClick,
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_lucide_square_list),
+                        contentDescription = stringResource(R.string.live_epg),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onCastClick,
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_lucide_cast),
+                        contentDescription = stringResource(R.string.common_cast),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onFullscreenClick,
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_lucide_maximize),
+                        contentDescription = stringResource(R.string.live_fullscreen),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onSettingsClick,
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_lucide_settings),
+                        contentDescription = stringResource(R.string.live_settings),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = info.currentEpgTime + "  " + info.currentEpgTitle,
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = info.nextEpgTime + "  " + info.nextEpgTitle,
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (overlay.showTimeOn || overlay.showNetSpeedOn) {
-            Spacer(modifier = Modifier.height(2.dp))
-            val parts = ArrayList<String>()
-            if (overlay.showTimeOn && overlay.timeText.isNotEmpty()) parts.add(overlay.timeText)
-            if (overlay.showNetSpeedOn && overlay.netSpeedText.isNotEmpty()) parts.add(overlay.netSpeedText)
-            Text(
-                text = parts.joinToString("  "),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+
+            val hasEpg = info.currentEpgTitle.isNotEmpty() || info.nextEpgTitle.isNotEmpty()
+            val hasStatus = info.sourceText.isNotEmpty() ||
+                (overlay.showTimeOn && overlay.timeText.isNotEmpty()) ||
+                (overlay.showNetSpeedOn && overlay.netSpeedText.isNotEmpty())
+            if (hasEpg || hasStatus) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onEpgClick)
+                        .padding(vertical = 2.dp),
+                ) {
+                    if (info.currentEpgTitle.isNotEmpty() || info.sourceText.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (info.currentEpgTitle.isNotEmpty()) {
+                                Text(
+                                    text = listOf(info.currentEpgTime, info.currentEpgTitle)
+                                        .filter { it.isNotEmpty() }
+                                        .joinToString("  "),
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                            if (info.sourceText.isNotEmpty()) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = info.sourceText,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    if (info.nextEpgTitle.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = listOf(info.nextEpgTime, info.nextEpgTitle)
+                                .filter { it.isNotEmpty() }
+                                .joinToString("  "),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (overlay.showTimeOn || overlay.showNetSpeedOn) {
+                        val parts = ArrayList<String>()
+                        if (overlay.showTimeOn && overlay.timeText.isNotEmpty()) parts.add(overlay.timeText)
+                        if (overlay.showNetSpeedOn && overlay.netSpeedText.isNotEmpty()) parts.add(overlay.netSpeedText)
+                        if (parts.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = parts.joinToString("  "),
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ChannelListSection(
+private fun LiveChannelBrowser(
     channelList: LiveChannelListUi,
-    onToggleGroup: (Int) -> Unit,
+    onSelectGroup: (Int) -> Unit,
     onSelectChannel: (Int, Int) -> Unit,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier,
 ) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(channelList.scrollRequestId) {
-        var target = -1
-        for (i in channelList.rows.indices) {
-            val row = channelList.rows[i]
-            if (row.channel != null &&
-                row.group?.groupIndex == channelList.playingGroupIndex &&
-                row.channel.channelIndex == channelList.playingChannelIndex
-            ) {
-                target = i
-                break
+    val groups = channelList.groups
+    val activeGroupIndex = channelList.tappedGroupIndex
+    val activeGroup = groups.firstOrNull { it.groupIndex == activeGroupIndex } ?: groups.firstOrNull()
+    val effectiveGroupIndex = activeGroup?.groupIndex ?: activeGroupIndex
+    val isLocked = channelList.lockedGroups.contains(effectiveGroupIndex)
+    val channels = if (isLocked) emptyList() else activeGroup?.liveChannels.orEmpty()
+
+    val groupListState = rememberLazyListState()
+    val channelListState = rememberLazyListState()
+    LaunchedEffect(channelList.scrollRequestId, effectiveGroupIndex) {
+        val groupPos = groups.indexOfFirst { it.groupIndex == effectiveGroupIndex }
+        if (groupPos >= 0) {
+            groupListState.animateScrollToItem(max(0, groupPos - 1))
+        }
+        if (effectiveGroupIndex == channelList.playingGroupIndex) {
+            val chPos = channels.indexOfFirst { it.channelIndex == channelList.playingChannelIndex }
+            if (chPos >= 0) {
+                channelListState.animateScrollToItem(max(0, chPos - 2))
             }
         }
-        if (target > 0) listState.animateScrollToItem(max(0, target - 2))
     }
+
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val bottomPad = maxOf(navBarInset + 24.dp, contentPadding.calculateBottomPadding() + 8.dp)
-    LazyColumn(
-        state = listState,
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = bottomPad),
+    val bottomPad = maxOf(navBarInset + 14.dp, contentPadding.calculateBottomPadding() + 8.dp)
+
+    Card(
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.cardContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = modifier
+            .padding(start = 14.dp, end = 14.dp)
+            .fillMaxWidth(),
     ) {
-        itemsIndexed(channelList.rows, key = { _, row -> row.key }) { _, row ->
-            val channel = row.channel
-            if (channel == null) {
-                val group = row.group ?: return@itemsIndexed
-                GroupHeaderRow(
-                    group = group,
-                    expanded = channelList.expandedGroups.contains(group.groupIndex),
-                    locked = channelList.lockedGroups.contains(group.groupIndex),
-                    onToggle = { onToggleGroup(group.groupIndex) },
-                )
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 8.dp, start = 8.dp, end = 8.dp),
+        ) {
+            LazyColumn(
+                state = groupListState,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                contentPadding = PaddingValues(bottom = bottomPad),
+                modifier = Modifier
+                    .weight(0.42f)
+                    .fillMaxHeight()
+                    .padding(end = 4.dp),
+            ) {
+                itemsIndexed(groups, key = { _, group -> group.groupIndex }) { _, group ->
+                    val selected = group.groupIndex == effectiveGroupIndex
+                    val locked = channelList.lockedGroups.contains(group.groupIndex)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelectGroup(group.groupIndex) },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = group.groupName.orEmpty(),
+                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (locked) {
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = stringResource(R.string.live_need_password),
+                                    tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            )
+
+            if (isLocked) {
+                Box(
+                    modifier = Modifier
+                        .weight(0.58f)
+                        .fillMaxHeight()
+                        .clickable { onSelectGroup(effectiveGroupIndex) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = stringResource(R.string.live_need_password),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(28.dp),
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.live_need_password),
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             } else {
-                val group = row.group
-                ChannelRow(
-                    row = row,
-                    selected = group != null &&
-                        group.groupIndex == channelList.playingGroupIndex &&
-                        channel.channelIndex == channelList.playingChannelIndex,
-                    onSelect = { onSelectChannel(group?.groupIndex ?: 0, row.channelPos) },
+                LazyColumn(
+                    state = channelListState,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    contentPadding = PaddingValues(bottom = bottomPad),
+                    modifier = Modifier
+                        .weight(0.58f)
+                        .fillMaxHeight()
+                        .padding(start = 6.dp),
+                ) {
+                    itemsIndexed(channels, key = { idx, channel -> "${effectiveGroupIndex}_${channel.channelIndex}_$idx" }) { index, channel ->
+                        val selected = effectiveGroupIndex == channelList.playingGroupIndex &&
+                            channel.channelIndex == channelList.playingChannelIndex
+                        val channelNumStr = if (channel.channelNum > 0) String.format("%02d", channel.channelNum) else "${index + 1}"
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f) else Color.Transparent,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onSelectChannel(effectiveGroupIndex, index) },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                ) {
+                                    Text(
+                                        text = channelNumStr,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = channel.channelName.orEmpty(),
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Filled.PlayArrow,
+                                        contentDescription = stringResource(R.string.live_on_air),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LiveFullscreenSettingsPanel(
+    visible: Boolean,
+    settings: LiveSettingsUi,
+    onItemClick: (Int, Int) -> Unit,
+    onItemLongClick: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val groups = settings.groups
+    var selectedGroupIndex by remember(visible, groups) {
+        mutableStateOf(
+            groups.firstOrNull()?.groupIndex ?: 0,
+        )
+    }
+    val activeGroup = groups.firstOrNull { it.groupIndex == selectedGroupIndex } ?: groups.firstOrNull()
+    val effectiveGroupIndex = activeGroup?.groupIndex ?: selectedGroupIndex
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (visible) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismiss,
+                    ),
+            )
+        }
+        AnimatedVisibility(
+            visible = visible,
+            enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
+            exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(),
+            modifier = Modifier.align(Alignment.CenterEnd),
+        ) {
+            Row(
+                modifier = Modifier
+                    .width(340.dp)
+                    .fillMaxHeight()
+                    .background(
+                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                        RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp),
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    )
+                    .padding(vertical = 12.dp, horizontal = 8.dp),
+            ) {
+                val items = activeGroup?.items.orEmpty()
+                val isSwitch = activeGroup?.switchRow == true
+                LazyColumn(
+                    modifier = Modifier.weight(1.15f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    itemsIndexed(items, key = { _, item -> "${effectiveGroupIndex}_${item.itemIndex}" }) { _, item ->
+                        val selected = !isSwitch && item.selected
+                        val canLongDelete = effectiveGroupIndex == LiveSettingsSnapshot.CONFIG_GROUP_INDEX && item.itemIndex > 0
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .combinedClickable(
+                                    onClick = { onItemClick(effectiveGroupIndex, item.itemIndex) },
+                                    onLongClick = if (canLongDelete) {
+                                        { onItemLongClick(item.itemIndex - 1) }
+                                    } else {
+                                        null
+                                    },
+                                ),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = item.title,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (isSwitch) {
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Switch(
+                                        checked = item.checked,
+                                        onCheckedChange = { onItemClick(effectiveGroupIndex, item.itemIndex) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .width(1.dp)
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 )
+                LazyColumn(
+                    modifier = Modifier.weight(0.85f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    itemsIndexed(groups, key = { _, group -> group.groupIndex }) { _, group ->
+                        val selected = group.groupIndex == effectiveGroupIndex
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { selectedGroupIndex = group.groupIndex },
+                        ) {
+                            Text(
+                                text = group.title,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun GroupHeaderRow(
-    group: LiveChannelGroup,
-    expanded: Boolean,
-    locked: Boolean,
-    onToggle: () -> Unit,
+private fun LiveFullscreenEpgPanel(
+    visible: Boolean,
+    epg: LiveEpgUi,
+    onDismiss: () -> Unit,
+    onRowClicked: (Int) -> Boolean,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onToggle)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = group.groupName ?: "",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        if (locked) {
-            Icon(
-                imageVector = Icons.Filled.Lock,
-                contentDescription = stringResource(R.string.live_need_password),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (visible) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismiss,
+                    ),
             )
-            Spacer(modifier = Modifier.width(6.dp))
         }
-        Icon(
-            imageVector = Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .size(20.dp)
-                .rotate(if (expanded) 90f else 0f),
-        )
-    }
-}
-
-@Composable
-private fun ChannelRow(
-    row: LiveListRow,
-    selected: Boolean,
-    onSelect: () -> Unit,
-) {
-    val channel = row.channel ?: return
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.cardContainer else Color.Transparent)
-            .clickable(onClick = onSelect)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = channel.channelNum.toString(),
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(36.dp),
-        )
-        Text(
-            text = channel.channelName ?: "",
-            fontSize = 15.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        AnimatedVisibility(
+            visible = visible,
+            enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
+            exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(),
+            modifier = Modifier.align(Alignment.CenterEnd),
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(340.dp)
+                    .fillMaxHeight()
+                    .background(
+                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                        RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp),
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    )
+                    .padding(vertical = 14.dp, horizontal = 12.dp),
+            ) {
+                Text(
+                    text = if (epg.channelName.isEmpty()) {
+                        stringResource(R.string.live_epg)
+                    } else {
+                        stringResource(R.string.live_epg_of, epg.channelName)
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                val epgList = epg.epgList
+                if (epgList.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.live_epg_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    val canCatchup = epg.canCatchup
+                    val now = Date()
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        itemsIndexed(epgList) { index, item ->
+                            val isNow = item.startdateTime != null && item.enddateTime != null &&
+                                !now.before(item.startdateTime) && !now.after(item.enddateTime)
+                            val clickable = item.startdateTime != null && !now.before(item.startdateTime) &&
+                                (canCatchup || (item.enddateTime != null && !now.after(item.enddateTime)))
+                            val selected = index == epg.lookBackIndex
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selected || isNow) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f) else Color.Transparent,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(enabled = clickable) {
+                                        if (onRowClicked(index)) onDismiss()
+                                    },
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "${item.start}-${item.end}",
+                                        fontSize = 12.sp,
+                                        color = if (selected || isNow) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = item.title.orEmpty(),
+                                        fontSize = 13.sp,
+                                        fontWeight = if (selected || isNow) FontWeight.Bold else FontWeight.Normal,
+                                        color = when {
+                                            selected || isNow -> MaterialTheme.colorScheme.primary
+                                            clickable -> MaterialTheme.colorScheme.onSurface
+                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    when {
+                                        selected -> Text(
+                                            text = stringResource(R.string.live_replaying),
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                        isNow -> Text(
+                                            text = stringResource(R.string.live_now_playing),
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -731,3 +1287,4 @@ private fun SettingsSheet(
         }
     }
 }
+

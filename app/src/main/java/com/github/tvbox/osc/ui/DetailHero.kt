@@ -26,13 +26,17 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.AnimatedContent
@@ -151,15 +155,15 @@ private val HeroContentBottomPadding = 4.dp
 
 private val HeroLogoBottomPadding = 16.dp
 
-private val HeroPlayCapsuleHeight = 52.dp
+private val HeroPlayCapsuleHeight = 50.dp
 
-private val HeroPlayCapsuleMinWidth = 180.dp
+private val HeroPlayCapsuleMinWidth = 136.dp
 
-private val HeroPlayCapsuleHorizontalPadding = 32.dp
+private val HeroPlayCapsuleHorizontalPadding = 24.dp
 
 private val HeroCircleButtonSize = 50.dp
 
-private val HeroCircleButtonSpacing = 24.dp
+private val HeroCircleButtonSpacing = 12.dp
 
 private val HeroActionSpacing = 16.dp
 
@@ -209,14 +213,18 @@ internal fun DetailHero(
     description: String?,
     collected: Boolean,
     followed: Boolean,
+    currentSourceName: String,
     onPosterPic: (String) -> Unit,
     onSeed: (Int?) -> Unit,
     onBack: () -> Unit,
+    onSwitchSource: () -> Unit,
+    onSwitchLine: () -> Unit,
     onPlay: () -> Unit,
     onMusic: () -> Unit,
     onCast: () -> Unit,
     onCollect: () -> Unit,
     onFollow: () -> Unit,
+    onDownload: () -> Unit,
     vm: DetailViewModel,
     rollPaused: Boolean = false,
     modifier: Modifier = Modifier,
@@ -260,9 +268,9 @@ internal fun DetailHero(
                 .clipToBounds(),
         ) {
             DetailHeroTopActions(
-                collected = collected,
+                currentSourceName = currentSourceName,
                 onBack = onBack,
-                onCollect = onCollect,
+                onSwitchSource = onSwitchSource,
                 fallbackColor = circleColor,
             )
             Column(
@@ -291,11 +299,15 @@ internal fun DetailHero(
                     descriptionText = descriptionText,
                     descriptionExpanded = descriptionExpanded,
                     onToggleDescription = { descriptionExpanded = !descriptionExpanded },
+                    onSwitchLine = onSwitchLine,
                     onPlay = onPlay,
+                    collected = collected,
+                    onCollect = onCollect,
                     followed = followed,
                     onMusic = onMusic,
                     onCast = onCast,
                     onFollow = onFollow,
+                    onDownload = onDownload,
                     captionColor = captionColor,
                     flat = true,
                     modifier = Modifier.padding(top = HeroContentTopPadding),
@@ -348,9 +360,9 @@ internal fun DetailHero(
             }
             CompositionLocalProvider(LocalTopBarGlassBackdrop provides glassBackdrop) {
                 DetailHeroTopActions(
-                    collected = collected,
+                    currentSourceName = currentSourceName,
                     onBack = onBack,
-                    onCollect = onCollect,
+                    onSwitchSource = onSwitchSource,
                     fallbackColor = circleColor,
                 )
             }
@@ -381,11 +393,15 @@ internal fun DetailHero(
             descriptionText = descriptionText,
             descriptionExpanded = descriptionExpanded,
             onToggleDescription = { descriptionExpanded = !descriptionExpanded },
+            onSwitchLine = onSwitchLine,
             onPlay = onPlay,
+            collected = collected,
+            onCollect = onCollect,
             followed = followed,
             onMusic = onMusic,
             onCast = onCast,
             onFollow = onFollow,
+            onDownload = onDownload,
             captionColor = captionColor,
             modifier = Modifier.padding(
                 start = HeroContentHorizontalPadding,
@@ -399,9 +415,9 @@ internal fun DetailHero(
 
 @Composable
 private fun DetailHeroTopActions(
-    collected: Boolean,
+    currentSourceName: String,
     onBack: () -> Unit,
-    onCollect: () -> Unit,
+    onSwitchSource: () -> Unit,
     fallbackColor: Color,
 ) {
     Row(
@@ -418,19 +434,31 @@ private fun DetailHeroTopActions(
             fallbackColor = fallbackColor,
         )
         Spacer(Modifier.weight(1f))
-        TopBarActionBox(
-            iconRes = if (collected) R.drawable.ic_tab_collect_filled else R.drawable.ic_tab_collect,
-            contentDescription = stringResource(
-                if (collected) R.string.detail_uncollect else R.string.detail_collect,
-            ),
-            onClick = onCollect,
-            fallbackColor = fallbackColor,
-            tint = if (collected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
-        )
+        Row(
+            modifier = Modifier
+                .height(40.dp)
+                .widthIn(max = 200.dp)
+                .playerPressEffect(onTap = onSwitchSource)
+                .detailGlass(CircleShape)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = currentSourceName,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(
+                imageVector = Icons.Filled.KeyboardArrowDown,
+                contentDescription = stringResource(R.string.detail_switch_source),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
@@ -442,11 +470,15 @@ private fun DetailHeroInfoBlock(
     descriptionText: String?,
     descriptionExpanded: Boolean,
     onToggleDescription: () -> Unit,
+    onSwitchLine: () -> Unit,
     onPlay: () -> Unit,
+    collected: Boolean,
+    onCollect: () -> Unit,
     followed: Boolean,
     onMusic: () -> Unit,
     onCast: () -> Unit,
     onFollow: () -> Unit,
+    onDownload: () -> Unit,
     captionColor: Color,
     flat: Boolean = false,
     modifier: Modifier = Modifier,
@@ -470,30 +502,49 @@ private fun DetailHeroInfoBlock(
                 flat = flat,
             )
         }
-        val playInteraction = remember { MutableInteractionSource() }
-        Button(
-            onClick = onPlay,
-            modifier = Modifier
-                .padding(top = HeroActionSpacing)
-                .widthIn(min = HeroPlayCapsuleMinWidth)
-                .height(HeroPlayCapsuleHeight)
-                .pressScale(playInteraction, PLAYER_PRESS_SCALE),
-            shapes = PressMorphButtonShapes,
-            contentPadding = PaddingValues(horizontal = HeroPlayCapsuleHorizontalPadding),
-            interactionSource = playInteraction,
+        Row(
+            modifier = Modifier.padding(top = HeroActionSpacing),
+            horizontalArrangement = Arrangement.spacedBy(HeroCircleButtonSpacing),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                painter = painterResource(R.drawable.player_ic_play),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
-                modifier = Modifier.size(22.dp),
+            HeroExpressiveShapeButton(
+                shape = MaterialShapes.Cookie4Sided.toShape(),
+                iconRes = R.drawable.ic_detail_line,
+                contentDescription = stringResource(R.string.detail_line),
+                selected = false,
+                onClick = onSwitchLine,
             )
-            Text(
-                text = stringResource(R.string.common_play),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.padding(start = 6.dp),
+            val playInteraction = remember { MutableInteractionSource() }
+            Button(
+                onClick = onPlay,
+                modifier = Modifier
+                    .widthIn(min = HeroPlayCapsuleMinWidth)
+                    .height(HeroPlayCapsuleHeight)
+                    .pressScale(playInteraction, PLAYER_PRESS_SCALE),
+                shapes = PressMorphButtonShapes,
+                contentPadding = PaddingValues(horizontal = HeroPlayCapsuleHorizontalPadding),
+                interactionSource = playInteraction,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.player_ic_play),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = stringResource(R.string.common_play),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+            HeroExpressiveShapeButton(
+                shape = MaterialShapes.Cookie9Sided.toShape(),
+                iconRes = if (collected) R.drawable.ic_tab_collect_filled else R.drawable.ic_tab_collect,
+                contentDescription = stringResource(if (collected) R.string.detail_uncollect else R.string.detail_collect),
+                selected = collected,
+                onClick = onCollect,
             )
         }
         DetailActionRow(
@@ -501,6 +552,7 @@ private fun DetailHeroInfoBlock(
             onMusic = onMusic,
             onCast = onCast,
             onFollow = onFollow,
+            onDownload = onDownload,
             modifier = Modifier.padding(top = HeroButtonRowSpacing),
         )
     }
@@ -512,53 +564,95 @@ internal fun DetailActionRow(
     onMusic: () -> Unit,
     onCast: () -> Unit,
     onFollow: () -> Unit,
+    onDownload: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(HeroCircleButtonSpacing),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HeroCircleButton(
+        HeroConnectedActionButton(
             iconRes = R.drawable.ic_detail_music_player,
             contentDescription = stringResource(R.string.detail_music_player),
             selected = false,
+            shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 4.dp, bottomEnd = 4.dp),
             onClick = onMusic,
         )
-        HeroCircleButton(
+        HeroConnectedActionButton(
             iconRes = R.drawable.ic_detail_cast,
             contentDescription = stringResource(R.string.common_cast),
             selected = false,
+            shape = RoundedCornerShape(4.dp),
             onClick = onCast,
         )
-        HeroCircleButton(
+        HeroConnectedActionButton(
             iconRes = R.drawable.ic_tab_following,
             contentDescription = stringResource(R.string.tab_following),
             selected = followed,
+            shape = RoundedCornerShape(4.dp),
             onClick = onFollow,
+        )
+        HeroConnectedActionButton(
+            iconRes = R.drawable.ic_lucide_download,
+            contentDescription = stringResource(R.string.detail_download),
+            selected = false,
+            shape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 24.dp, bottomEnd = 24.dp),
+            onClick = onDownload,
         )
     }
 }
 
 @Composable
-private fun HeroCircleButton(
+private fun HeroExpressiveShapeButton(
+    shape: androidx.compose.ui.graphics.Shape,
     iconRes: Int,
     contentDescription: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val bg = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer
+    val tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
     Box(
         modifier = Modifier
             .size(HeroCircleButtonSize)
             .playerPressEffect(onTap = onClick)
-            .detailGlass(CircleShape),
+            .clip(shape)
+            .background(bg, shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(24.dp),
+            tint = tint,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+private fun HeroConnectedActionButton(
+    iconRes: Int,
+    contentDescription: String,
+    selected: Boolean,
+    shape: androidx.compose.ui.graphics.Shape,
+    onClick: () -> Unit,
+) {
+    val bg = if (selected) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primary
+    val tint = if (selected) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onPrimary
+    Box(
+        modifier = Modifier
+            .size(width = 64.dp, height = 44.dp)
+            .playerPressEffect(onTap = onClick)
+            .clip(shape)
+            .background(bg, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(20.dp),
         )
     }
 }

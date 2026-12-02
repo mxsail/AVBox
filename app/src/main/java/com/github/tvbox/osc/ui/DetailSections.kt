@@ -92,25 +92,32 @@ private const val DetailGlassHighlightTopAlpha = 0.35f
 private const val DetailGlassHighlightBottomAlpha = 0.06f
 
 @Composable
-internal fun Modifier.detailGlass(shape: Shape): Modifier = this
-    .clip(shape)
-    .background(detailCardColor())
-    .background(
-        Brush.verticalGradient(
-            0f to Color.White.copy(alpha = DetailGlassGlossAlpha),
-            0.45f to Color.Transparent,
-        ),
-    )
-    .border(
-        width = 1.dp,
-        brush = Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = DetailGlassHighlightTopAlpha),
-                Color.White.copy(alpha = DetailGlassHighlightBottomAlpha),
+internal fun Modifier.detailGlass(shape: Shape): Modifier {
+    if (!com.github.tvbox.osc.ui.theme.LiquidGlassState.config.controlsEnabled) {
+        return this
+            .clip(shape)
+            .background(detailCardColor())
+    }
+    return this
+        .clip(shape)
+        .background(detailCardColor())
+        .background(
+            Brush.verticalGradient(
+                0f to Color.White.copy(alpha = DetailGlassGlossAlpha),
+                0.45f to Color.Transparent,
             ),
-        ),
-        shape = shape,
-    )
+        )
+        .border(
+            width = 1.dp,
+            brush = Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = DetailGlassHighlightTopAlpha),
+                    Color.White.copy(alpha = DetailGlassHighlightBottomAlpha),
+                ),
+            ),
+            shape = shape,
+        )
+}
 
 @Composable
 internal fun DetailItemCard(

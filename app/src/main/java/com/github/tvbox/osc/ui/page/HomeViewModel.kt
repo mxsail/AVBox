@@ -13,6 +13,8 @@ import com.github.tvbox.osc.bean.Movie
 import com.github.tvbox.osc.bean.MovieSort
 import com.github.tvbox.osc.bean.SourceBean
 import com.github.tvbox.osc.bean.TmdbPosterCache
+import com.github.tvbox.osc.bean.VodInfo
+import com.github.tvbox.osc.data.CurrentSubscription
 import com.github.tvbox.osc.sourcedata.SourceRuntimeState
 import com.github.tvbox.osc.sourcedata.SourceViewModel
 import com.github.tvbox.osc.boot.BootGuard
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Semaphore
@@ -128,6 +131,13 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
     private val _activeSortId = MutableStateFlow<String?>(null)
     val activeSortId: StateFlow<String?> = _activeSortId.asStateFlow()
 
+    private val _lastViewedTip = MutableStateFlow<VodInfo?>(null)
+    val lastViewedTip: StateFlow<VodInfo?> = _lastViewedTip.asStateFlow()
+
+    fun dismissLastViewedTip() {
+        _lastViewedTip.value = null
+    }
+
     var defaultLiveLaunched = false
         private set
 
@@ -166,6 +176,13 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
     val actionMessages: SharedFlow<String> = _actionMessages.asSharedFlow()
 
     init {
+        scope.launch(Dispatchers.IO) {
+            val latest = AppGraph.historyRepository
+                .observeVodRecords(CurrentSubscription.cid(), 1)
+                .firstOrNull()
+                ?.firstOrNull()
+            if (latest != null) _lastViewedTip.value = latest
+        }
         scope.launch { sortViewModel.sortResult.flow.collect { onSortResult(it) } }
         scope.launch { recViewModel.sortResult.flow.collect { onRecResult(it) } }
         scope.launch {

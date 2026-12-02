@@ -9,6 +9,7 @@
     <string name="home_load_failed">首頁載入失敗，請檢查網絡後重試</string>
     <string name="home_load_timeout">首頁載入超時，請檢查網絡後重試</string>
     <string name="home_load_partial_timeout">部分內容載入超時，可下拉重新整理重試</string>
+    <string name="home_resume_play">繼續播放</string>
     <string name="toast_network_error">網絡錯誤</string>
     <string name="thunder_error_network_refused">拒絕的網絡連接</string>
     <string name="settings_about_disclaimer">本軟件僅提供聚合展示功能，所有資源均來自互聯網，軟件不參與任何內建、製作、上傳、儲存、下載等內容，也不接受任何捐贈、打賞、付費等謀利行為，軟件僅供開源學習參考，請於安裝後24小時內刪除。\n\n打包分發請保留出處\nhttps://github.com/CatVodTVOfficial/TVBoxOSC\nhttps://github.com/q215613905/TVBoxOS</string>
@@ -32,6 +33,7 @@
     <string name="player_switch_video_track">切換視頻軌</string>
     <string name="player_lock">鎖定屏幕</string>
     <string name="live_exit_fullscreen">退出全屏</string>
+    <string name="live_fullscreen">全屏</string>
     <string name="toast_folder_data_missing">文件夾數據缺失，無法打開</string>
     <string name="player_get_url_timeout">獲取播放地址超時</string>
     <string name="player_play_timeout">播放超時</string>

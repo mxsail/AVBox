@@ -12,6 +12,7 @@ import com.github.tvbox.osc.bean.LiveChannelItem
 import com.github.tvbox.osc.bean.LiveSettingGroup
 import com.github.tvbox.osc.bean.LiveSettingItem
 import com.github.tvbox.osc.player.core.PlayState
+import com.github.tvbox.osc.player.state.CastSheetState
 import com.github.tvbox.osc.boot.BootGuard
 import com.github.tvbox.osc.util.AppContextHolder
 import com.github.tvbox.osc.util.KVKeys
@@ -54,6 +55,7 @@ internal data class LiveTimeshiftUi(
 )
 
 internal data class LiveChannelListUi(
+    val groups: List<LiveChannelGroup> = emptyList(),
     val rows: List<LiveListRow> = emptyList(),
     val tappedGroupIndex: Int = 0,
     val playingGroupIndex: Int = 0,
@@ -103,6 +105,7 @@ internal data class LivePlayUiState(
     val timeshift: LiveTimeshiftUi = LiveTimeshiftUi(),
     val channelList: LiveChannelListUi = LiveChannelListUi(),
     val settings: LiveSettingsUi = LiveSettingsUi(),
+    val castSheet: CastSheetState? = null,
 )
 
 internal class LivePlayViewModel : ViewModel() {
@@ -224,6 +227,14 @@ internal class LivePlayViewModel : ViewModel() {
         updateSettings { it.copy(sheetVisible = false) }
     }
 
+    internal fun openCastSheet(sheet: CastSheetState) {
+        _state.update { it.copy(castSheet = sheet) }
+    }
+
+    internal fun dismissCastSheet() {
+        _state.update { it.copy(castSheet = null) }
+    }
+
     internal fun setPlayingGroupIndex(index: Int) {
         updateChannelList { it.copy(playingGroupIndex = index) }
     }
@@ -320,6 +331,7 @@ internal class LivePlayViewModel : ViewModel() {
             val locked = LiveChannelRows.lockedGroups(channelGroups, current.channelList.confirmedPasswordGroups)
             current.copy(
                 channelList = current.channelList.copy(
+                    groups = groups,
                     lockedGroups = locked,
                     rows = LiveChannelRows.of(channelGroups, current.channelList.expandedGroups, locked),
                 ),

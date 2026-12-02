@@ -80,7 +80,6 @@ internal fun EpisodeRow(
     playIndex: Int,
     currentFlag: String?,
 ) {
-    var showDownloadSheet by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -101,12 +100,6 @@ internal fun EpisodeRow(
                     .weight(1f)
                     .padding(start = 8.dp),
             )
-            PillAction(
-                iconRes = R.drawable.ic_lucide_download,
-                text = stringResource(R.string.detail_download),
-                onClick = { showDownloadSheet = true },
-            )
-            Spacer(Modifier.width(2.dp))
             PillAction(
                 iconRes = if (info.reverseSort) {
                     R.drawable.ic_episode_order_asc
@@ -177,18 +170,10 @@ internal fun EpisodeRow(
             }
         }
     }
-    if (showDownloadSheet) {
-        DownloadEpisodePickerSheet(
-            info = info,
-            episodes = episodes,
-            currentFlag = currentFlag.orEmpty(),
-            onDismiss = { showDownloadSheet = false },
-        )
-    }
 }
 
 @Composable
-private fun DownloadEpisodePickerSheet(
+internal fun DownloadEpisodePickerSheet(
     info: VodInfo,
     episodes: List<VodInfo.VodSeries>,
     currentFlag: String,

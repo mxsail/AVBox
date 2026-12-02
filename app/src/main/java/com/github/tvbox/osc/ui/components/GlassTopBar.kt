@@ -48,11 +48,11 @@ fun Modifier.glassSurface(
 ): Modifier = glassSurface(emptyBackdrop(), shape, fallbackColor, pressEffect)
 
 @Composable
-private fun Modifier.glassSurface(
+internal fun Modifier.glassSurface(
     backdrop: Backdrop?,
     shape: Shape,
     fallbackColor: Color,
-    pressEffect: Boolean,
+    pressEffect: Boolean = false,
 ): Modifier {
     val config = LiquidGlassState.config
     val glassEnabled = backdrop != null &&

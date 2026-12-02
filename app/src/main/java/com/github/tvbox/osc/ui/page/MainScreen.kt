@@ -56,6 +56,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -72,6 +75,7 @@ import com.github.tvbox.osc.server.ControlManager
 import com.github.tvbox.osc.ui.LivePlayActivity
 import com.github.tvbox.osc.ui.LiveTabPage
 import com.github.tvbox.osc.ui.components.AVBoxAlertDialog
+import com.github.tvbox.osc.ui.components.LastViewedTip
 import com.github.tvbox.osc.ui.components.LocalTopBarGlassPauseRecording
 import com.github.tvbox.osc.ui.components.LocalSheetDismissThen
 import com.github.tvbox.osc.ui.components.LocalSheetHost
@@ -81,6 +85,7 @@ import com.github.tvbox.osc.ui.currentWindowWidthClass
 import com.github.tvbox.osc.ui.navbar.BottomBarTabItem
 import com.github.tvbox.osc.ui.navbar.FloatingNavBar
 import com.github.tvbox.osc.ui.navbar.GlassTabItem
+import com.github.tvbox.osc.ui.navbar.LiquidBarSpec
 import com.github.tvbox.osc.ui.navbar.LiquidBottomBar
 import com.github.tvbox.osc.ui.navbar.NavAxis
 import com.github.tvbox.osc.ui.navbar.NavMetrics
@@ -247,11 +252,42 @@ private fun MainContent() {
     val bottomBarTabs = remember(tabLabels) {
         AppTab.entries.mapIndexed { index, tab -> BottomBarTabItem(tab.icon, tabLabels[index]) }
     }
+    val lastViewedTip by homeViewModel.lastViewedTip.collectAsStateWithLifecycle()
+    var lastViewedTipBounds by remember { mutableStateOf<Rect?>(null) }
+
+    LaunchedEffect(pagerState.currentPage) {
+        if (pagerState.currentPage != 0 && lastViewedTip != null) {
+            homeViewModel.dismissLastViewedTip()
+        }
+    }
+
     CompositionLocalProvider(
         LocalSheetHost provides sheetHost,
         LocalTopBarGlassPauseRecording provides pauseTopBarRecording,
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (lastViewedTip != null && pagerState.targetPage == 0) {
+                        Modifier.pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    if (event.type == PointerEventType.Press) {
+                                        val pos = event.changes.firstOrNull()?.position
+                                        if (pos != null && lastViewedTipBounds?.contains(pos) != true) {
+                                            homeViewModel.dismissLastViewedTip()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    }
+                ),
+        ) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -369,6 +405,23 @@ private fun MainContent() {
                     }
                 }
             }
+            val tipBottomPad = when {
+                railMode -> navInsetBottom + 16.dp
+                materialFloating || liquidGlassEnabled -> navInsetBottom + LiquidBarSpec.FloatingTotalHeightDp.dp + 10.dp
+                else -> navInsetBottom + LiquidBarSpec.HeightDp.dp + 12.dp
+            }
+            LastViewedTip(
+                tip = lastViewedTip.takeIf { pagerState.targetPage == 0 && !liveFullScreen && sheetHost.request == null },
+                backdrop = if (liquidGlassEnabled) liquidBackdrop else null,
+                onOpen = { vod ->
+                    homeViewModel.dismissLastViewedTip()
+                    context.jumpToDetail(vod.id, vod.sourceKey, vod.name, vod.pic)
+                },
+                onBounds = { lastViewedTipBounds = it },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = tipBottomPad),
+            )
             SheetHost(sheetHost)
         }
     }

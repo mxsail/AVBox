@@ -64,3 +64,9 @@ python .tools/i18n_gate.py          # ui 层硬闸门须 0 处
   改签名会表现为“启动正常、点开某个源才崩”。细则见 `skill/avbox-kotlin-migration-spec.md` §3.2。
 - **裁剪依赖前先读 `skill/avbox-mobile-ui-spec.md` §6.3**：动态加载的爬虫 jar 需要宿主提供。
   gson / okhttp / zxing，静态引用为 0 也不代表能删。
+
+## 项目命名约定（MO / MN）
+
+- **MO**：基于 `tvbox-mobile` 开发的旧版「幕界播放器」（对应 `tvbox` 仓库）。
+- **MN**：基于 `AVBox` 二开的新版「幕界播放器」（对应本仓库 `AVBox`）。
+- 后续沟通、需求描述与对比分析统一使用 **MO** 和 **MN** 指代这两个项目，避免歧义。

@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -34,6 +35,11 @@ fun LiveTabPage(
             onExit = onNavigateHome,
             onFullscreenChanged = onFullScreenChanged,
         )
+    }
+
+    val configuration = LocalConfiguration.current
+    LaunchedEffect(configuration.orientation) {
+        session.onConfigurationChanged(configuration)
     }
 
     LaunchedEffect(isActive) {

@@ -20,14 +20,23 @@ object LiquidGlassState {
 
     val config: LiquidGlassConfig get() = current
 
-    private fun load(): LiquidGlassConfig = LiquidGlassConfig(
-        navbarEnabled = KV.get(KVKeys.LIQUID_GLASS_NAVBAR, true),
-        controlsEnabled = KV.get(KVKeys.LIQUID_GLASS_CONTROLS, true),
-        blurDp = KV.get(KVKeys.LIQUID_GLASS_BLUR, DEFAULT_BLUR_DP),
-        distortionDp = KV.get(KVKeys.LIQUID_GLASS_DISTORTION, DEFAULT_DISTORTION_DP),
-        translucency = KV.get(KVKeys.LIQUID_GLASS_TRANSLUCENCY, DEFAULT_TRANSLUCENCY),
-        dispersion = KV.get(KVKeys.LIQUID_GLASS_DISPERSION, DEFAULT_DISPERSION),
-    )
+    private fun load(): LiquidGlassConfig {
+        val liquid = KV.get(KVKeys.LIQUID_GLASS_NAVBAR, false)
+        return LiquidGlassConfig(
+            navbarEnabled = liquid,
+            controlsEnabled = KV.get(KVKeys.LIQUID_GLASS_CONTROLS, liquid),
+            blurDp = KV.get(KVKeys.LIQUID_GLASS_BLUR, DEFAULT_BLUR_DP),
+            distortionDp = KV.get(KVKeys.LIQUID_GLASS_DISTORTION, DEFAULT_DISTORTION_DP),
+            translucency = KV.get(KVKeys.LIQUID_GLASS_TRANSLUCENCY, DEFAULT_TRANSLUCENCY),
+            dispersion = KV.get(KVKeys.LIQUID_GLASS_DISPERSION, DEFAULT_DISPERSION),
+        )
+    }
+
+    fun setInterfaceMaterial(liquid: Boolean) {
+        KV.put(KVKeys.LIQUID_GLASS_NAVBAR, liquid)
+        KV.put(KVKeys.LIQUID_GLASS_CONTROLS, liquid)
+        current = current.copy(navbarEnabled = liquid, controlsEnabled = liquid)
+    }
 
     var navbarEnabled: Boolean
         get() = current.navbarEnabled

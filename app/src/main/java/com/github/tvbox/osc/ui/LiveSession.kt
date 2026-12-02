@@ -10,6 +10,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.github.tvbox.osc.R
 import com.github.tvbox.osc.api.ApiConfig
+import com.github.tvbox.osc.bean.CastVideo
 import com.github.tvbox.osc.bean.EpgInfo
 import com.github.tvbox.osc.bean.LiveChannelItem
 import com.github.tvbox.osc.bean.LiveSettingGroup
@@ -20,6 +21,7 @@ import com.github.tvbox.osc.player.PlaybackService
 import com.github.tvbox.osc.player.PlayerKernelView
 import com.github.tvbox.osc.player.controller.ComposeLiveController
 import com.github.tvbox.osc.player.core.PlayState
+import com.github.tvbox.osc.player.state.CastSheetState
 import com.github.tvbox.osc.player.engine.MediaSources
 import com.github.tvbox.osc.ui.base.BaseActivity
 import com.github.tvbox.osc.ui.settings.LiveSettingsState
@@ -255,8 +257,6 @@ internal class LiveSession(
         override fun onSingleTap(): Boolean {
             if (fullScreen) {
                 if (vm.toggleOverlay()) overlay.scheduleOverlayHide()
-            } else {
-                applyFullscreen(true)
             }
             return true
         }
@@ -610,6 +610,15 @@ internal class LiveSession(
         }
     }
 
+    private fun selectChannelGroup(groupIndex: Int) {
+        if (isNeedInputPassword(groupIndex)) {
+            vm.updatePasswordDialogTarget(groupIndex to -1)
+            return
+        }
+        vm.setTappedGroupIndex(groupIndex)
+        expandChannelGroup(groupIndex)
+    }
+
     private fun toggleChannelGroup(groupIndex: Int) {
         if (isChannelGroupExpanded(groupIndex)) {
             vm.collapseChannelGroup(groupIndex)
@@ -672,6 +681,40 @@ internal class LiveSession(
         )
     }
 
+    private fun togglePlayPause() {
+        val view = kernelView ?: return
+        if (view.isPlaying) {
+            view.pause()
+        } else if (view.playState == PlayState.PAUSED) {
+            view.resume()
+        } else {
+            view.start()
+        }
+        if (fullScreen) overlay.scheduleOverlayHide()
+    }
+
+    private fun refreshCurrentChannel() {
+        playChannel(currentChannelGroupIndex, currentLiveChannelIndex, true)
+        if (fullScreen) overlay.scheduleOverlayHide()
+    }
+
+    private fun openCastSheet() {
+        val item = currentLiveChannelItem ?: return
+        val liveUrl = item.urlAt(vm.currentSourceIndex())
+        if (liveUrl.isNullOrBlank()) return
+        vm.openCastSheet(
+            CastSheetState(
+                CastVideo(
+                    liveUrl,
+                    item.channelName ?: "TVBox",
+                    liveChannelHeader(),
+                    0L,
+                ),
+                onCastSuccess = { kernelView?.pause() },
+            ),
+        )
+    }
+
     private fun openSettingsSheet() {
         LiveSettingsState.reload()
         ApiConfig.get().refreshLiveApiHistoryItems()
@@ -709,7 +752,12 @@ internal class LiveSession(
         ),
         player = LivePlayerActions(
             videoView = { kernelView },
+            onCastClick = { openCastSheet() },
+            onCastDismiss = { vm.dismissCastSheet() },
+            onEnterFullscreen = { applyFullscreen(true) },
             onExitFullscreen = { applyFullscreen(false) },
+            onTogglePlayPause = { togglePlayPause() },
+            onRefresh = { refreshCurrentChannel() },
             onEpgSheetOpen = { vm.showEpgSheet() },
             onSettingsSheetOpen = { openSettingsSheet() },
             onTimeshiftSeek = { overlay.onTimeshiftSeek(it) },
@@ -721,6 +769,7 @@ internal class LiveSession(
         ),
         list = LiveChannelListActions(
             onToggleGroup = { toggleChannelGroup(it) },
+            onSelectGroup = { selectChannelGroup(it) },
             onSelectChannel = { groupIndex, position -> selectChannel(groupIndex, position) },
         ),
         settings = LiveSettingsActions(

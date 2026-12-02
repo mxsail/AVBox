@@ -25,6 +25,7 @@
     <string name="live_password_title">Enter password</string>
     <string name="live_password_hint">Group password</string>
     <string name="live_exit_fullscreen">Exit fullscreen</string>
+    <string name="live_fullscreen">Fullscreen</string>
     <string name="live_epg">TV Guide</string>
     <string name="live_epg_of">TV Guide · %1$s</string>
     <string name="live_epg_empty">No guide data</string>
@@ -556,6 +557,7 @@
     <string name="home_hot_recommend">Popular</string>
     <string name="home_load_failed">Home page failed to load. Check your network and try again</string>
     <string name="home_load_partial_timeout">Some content timed out. Pull down to refresh</string>
+    <string name="home_resume_play">Resume</string>
     <string name="detail_rating">Rating %1$s</string>
     <string name="tmdb_meta_title">TMDB Metadata</string>
     <string name="tmdb_rating">Rating %1$s / 10</string>
@@ -672,7 +674,7 @@
     <string name="download_cellular_message">Wi-Fi is not connected. Continue downloading over cellular data?</string>
     <string name="download_cellular_confirm">Continue</string>
     <string name="download_offline_playing">Playing from local offline cache</string>
-    <string name="theme_nav_material">Bottom Bar Material</string>
+    <string name="theme_nav_material">Interface Material</string>
     <string name="theme_nav_material_you">Material Design 3 Expressive</string>
     <string name="theme_nav_material_liquid">Liquid Glass</string>
 </resources>
