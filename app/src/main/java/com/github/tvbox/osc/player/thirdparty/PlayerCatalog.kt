@@ -12,7 +12,11 @@ object PlayerCatalog {
 
     const val PLAY_TYPE_EXO = 2
     const val PLAY_TYPE_MPV = 3
+    const val PLAY_TYPE_MX = 10
+    const val PLAY_TYPE_REEX = 11
+    const val PLAY_TYPE_KODI = 12
     const val PLAY_TYPE_NEARBY = 13
+    const val PLAY_TYPE_VLC = 14
 
     private var playersExistInfo: HashMap<Int, Boolean>? = null
 
@@ -20,7 +24,11 @@ object PlayerCatalog {
     fun name(playType: Int): String {
         return when (playType) {
             PLAY_TYPE_MPV -> str(R.string.player_mpv)
+            PLAY_TYPE_MX -> str(R.string.player_mx)
+            PLAY_TYPE_REEX -> str(R.string.player_reex)
+            PLAY_TYPE_KODI -> str(R.string.player_kodi)
             PLAY_TYPE_NEARBY -> str(R.string.player_nearby_tvbox)
+            PLAY_TYPE_VLC -> str(R.string.player_vlc)
             else -> str(R.string.player_exo)
         }
     }
@@ -36,7 +44,11 @@ object PlayerCatalog {
         val playersExist = HashMap<Int, Boolean>()
         playersExist[PLAY_TYPE_EXO] = true
         playersExist[PLAY_TYPE_MPV] = MpvKernelPlayer.isAvailable()
+        playersExist[PLAY_TYPE_MX] = MXPlayer.isAvailable()
+        playersExist[PLAY_TYPE_REEX] = ReexPlayer.isAvailable()
+        playersExist[PLAY_TYPE_KODI] = KodiPlayer.isAvailable()
         playersExist[PLAY_TYPE_NEARBY] = RemoteTVBox.avalible != null
+        playersExist[PLAY_TYPE_VLC] = VlcPlayer.isAvailable()
         playersExistInfo = playersExist
         return playersExist
     }
@@ -81,12 +93,13 @@ object ExternalPlayerLauncher {
         headers: HashMap<String, String>?,
         progress: Long = 0L,
     ): Boolean {
-        var callResult = false
-        when (playerType) {
-            13 -> {
-                callResult = RemoteTVBox.run(activity, url, title, subtitle, headers)
-            }
+        return when (playerType) {
+            PlayerCatalog.PLAY_TYPE_MX -> MXPlayer.run(activity, url, title, subtitle, headers)
+            PlayerCatalog.PLAY_TYPE_REEX -> ReexPlayer.run(activity, url, title, subtitle, headers)
+            PlayerCatalog.PLAY_TYPE_KODI -> KodiPlayer.run(activity, url, title, subtitle, headers)
+            PlayerCatalog.PLAY_TYPE_NEARBY -> RemoteTVBox.run(activity, url, title, subtitle, headers)
+            PlayerCatalog.PLAY_TYPE_VLC -> VlcPlayer.run(activity, url, title, subtitle, progress)
+            else -> false
         }
-        return callResult
     }
 }

@@ -100,4 +100,8 @@
     <string name="tab_mine">我的</string>
     <string name="following_empty">暫無追劇</string>
     <string name="settings_group_system">系統與緩存</string>
+    <string name="player_mx">MXPlayer</string>
+    <string name="player_reex">Reex</string>
+    <string name="player_kodi">Kodi</string>
+    <string name="player_vlc">VLC</string>
 </resources>

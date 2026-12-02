@@ -407,8 +407,15 @@ class MpvKernelPlayer(context: Context) : KernelPlayer() {
 
         @JvmStatic
         fun isAvailable(): Boolean = try {
-            MpvPlayer.isAvailable()
-        } catch (_: Throwable) {
+            try {
+                System.loadLibrary("c++_shared")
+            } catch (_: Throwable) {
+            }
+            val ok = MpvPlayer.isAvailable()
+            if (!ok) AppLog.i("MpvKernelPlayer: MpvPlayer.isAvailable() returned false")
+            ok
+        } catch (th: Throwable) {
+            AppLog.i("MpvKernelPlayer: MpvPlayer.isAvailable() threw: ${th.message}")
             false
         }
     }
