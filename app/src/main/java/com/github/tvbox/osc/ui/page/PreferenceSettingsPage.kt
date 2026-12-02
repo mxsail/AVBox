@@ -1,5 +1,9 @@
 package com.github.tvbox.osc.ui.page
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +19,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -22,6 +28,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.github.tvbox.osc.R
+import com.github.tvbox.osc.api.TmdbPoster
+import com.github.tvbox.osc.io.FileUtils
+import com.github.tvbox.osc.net.HttpClients
 import com.github.tvbox.osc.player.state.PlaybackSettingsState
 import com.github.tvbox.osc.ui.components.AVBoxAlertDialog
 import com.github.tvbox.osc.ui.components.AppTopBarScaffold
@@ -40,9 +49,14 @@ import com.github.tvbox.osc.event.UiChange
 import com.github.tvbox.osc.event.UiEvents
 import com.github.tvbox.osc.util.AppLanguage
 import com.github.tvbox.osc.util.DanmuSettingsState
+import com.github.tvbox.osc.util.HistoryHelper
 import com.github.tvbox.osc.util.LanguageManager
 import com.github.tvbox.osc.util.SearchSettingsState
+import com.github.tvbox.osc.util.SpiderStorageNotice
 import com.github.tvbox.osc.util.restartApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 @Composable
@@ -230,6 +244,119 @@ fun PreferenceSettingsScreen(onNavigateBack: () -> Unit) {
                         onValueChangeFinished = {
                             if (sliderThreads != searchConfig.searchThreads) {
                                 SearchSettingsState.searchThreads = sliderThreads
+                            }
+                        },
+                    )
+                }
+            }
+
+            SettingsGroup(title = stringResource(R.string.settings_group_system)) {
+                val ctx = LocalContext.current
+                val scope = rememberCoroutineScope()
+                var cacheSizeText by remember { mutableStateOf("") }
+                var showClearCacheDialog by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    cacheSizeText = withContext(Dispatchers.IO) { FileUtils.formatCacheSize(FileUtils.cacheSize()) }
+                }
+                SettingsCard(SettingsCardPosition.FIRST) {
+                    SettingsOptionMenuRow(
+                        title = stringResource(R.string.settings_default_page),
+                        subtitle = stringResource(R.string.settings_default_page_subtitle),
+                        iconRes = R.drawable.ic_settings_start,
+                        valueText = stringResource(if (uiConfig.defaultLoadLive) R.string.common_live else R.string.common_vod),
+                        options = listOf(
+                            stringResource(R.string.common_vod),
+                            stringResource(R.string.common_live),
+                        ),
+                        selectedIndex = if (uiConfig.defaultLoadLive) 1 else 0,
+                        onSelect = { idx -> UiSettingsState.defaultLoadLive = idx == 1 },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsOptionMenuRow(
+                        title = stringResource(R.string.settings_history_limit),
+                        subtitle = stringResource(R.string.settings_history_limit_subtitle),
+                        iconRes = R.drawable.ic_settings_history,
+                        valueText = stringResource(
+                            R.string.settings_history_limit_value,
+                            HistoryHelper.getHisNum(searchConfig.historyNumIndex),
+                        ),
+                        options = listOf(0, 1, 2).map {
+                            stringResource(R.string.settings_history_limit_value, HistoryHelper.getHisNum(it))
+                        },
+                        selectedIndex = searchConfig.historyNumIndex,
+                        onSelect = { idx -> SearchSettingsState.historyNumIndex = idx },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_clear_cache),
+                        subtitle = stringResource(R.string.settings_clear_cache_subtitle),
+                        iconRes = R.drawable.ic_delete,
+                        valueText = cacheSizeText,
+                        onClick = { showClearCacheDialog = true },
+                    )
+                    if (showClearCacheDialog) {
+                        val dismissThen = LocalSheetDismissThen.current
+                        AVBoxAlertDialog(
+                            onDismissRequest = { showClearCacheDialog = false },
+                            title = { Text(stringResource(R.string.settings_clear_cache)) },
+                            text = { Text(stringResource(R.string.settings_clear_cache_confirm_text)) },
+                            dismissButton = {
+                                TextButton(onClick = { showClearCacheDialog = false }) {
+                                    Text(stringResource(R.string.common_cancel))
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    showClearCacheDialog = false
+                                    dismissThen {
+                                        scope.launch {
+                                            cacheSizeText = withContext(Dispatchers.IO) {
+                                                FileUtils.clearCache()
+                                                TmdbPoster.clearCachedPosters()
+                                                FileUtils.formatCacheSize(FileUtils.cacheSize())
+                                            }
+                                            Toast.makeText(
+                                                ctx,
+                                                ctx.getString(R.string.toast_cache_cleared),
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    }
+                                }) {
+                                    Text(stringResource(R.string.common_confirm))
+                                }
+                            },
+                        )
+                    }
+                }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsOptionMenuRow(
+                        title = "DOH",
+                        subtitle = stringResource(R.string.settings_doh_subtitle),
+                        iconRes = R.drawable.ic_settings_doh,
+                        valueText = if (uiConfig.dohIndex == 0) stringResource(R.string.common_off)
+                        else HttpClients.dnsHttpsList.getOrNull(uiConfig.dohIndex)
+                            ?: stringResource(R.string.common_off),
+                        options = HttpClients.dnsHttpsList.mapIndexed { index, name ->
+                            if (index == 0) ctx.getString(R.string.common_off) else name
+                        },
+                        selectedIndex = uiConfig.dohIndex,
+                        onSelect = { idx -> UiSettingsState.dohIndex = idx },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.LAST) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_github),
+                        subtitle = stringResource(R.string.settings_github_subtitle),
+                        iconRes = R.drawable.ic_settings_github,
+                        onClick = {
+                            try {
+                                SpiderStorageNotice.suppress()
+                                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/XiaochangXu/AVBox")))
+                            } catch (e: Exception) {
+                                Toast.makeText(ctx, ctx.getString(R.string.toast_no_app_for_link), Toast.LENGTH_SHORT).show()
                             }
                         },
                     )

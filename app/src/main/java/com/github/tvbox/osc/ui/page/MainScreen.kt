@@ -341,7 +341,10 @@ private fun MainContent() {
                                     onFullScreenChanged = { liveFullScreen = it },
                                     onNavigateHome = { selectTab(0) },
                                 )
-                                AppTab.SETTINGS -> SettingsPage(contentPadding = pageContentPadding)
+                                AppTab.SETTINGS -> SettingsPage(
+                                    contentPadding = pageContentPadding,
+                                    onNavigateHome = { selectTab(0) },
+                                )
                             }
                         }
                     }

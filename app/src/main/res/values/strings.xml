@@ -523,6 +523,7 @@
     <string name="settings_group_play_behavior">播放行为</string>
     <string name="settings_group_privacy">隐私与交互</string>
     <string name="settings_group_play_search">播放与搜索</string>
+    <string name="settings_group_system">系统与缓存</string>
     <string name="settings_group_preload_cache">预载与缓存</string>
 
     <string name="common_success">成功</string>

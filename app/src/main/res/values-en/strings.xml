@@ -523,6 +523,7 @@
     <string name="settings_group_play_behavior">Playback Behavior</string>
     <string name="settings_group_privacy">Privacy &amp; Interaction</string>
     <string name="settings_group_play_search">Playback &amp; Search</string>
+    <string name="settings_group_system">System &amp; Cache</string>
     <string name="settings_group_preload_cache">Preload &amp; Cache</string>
 
     <string name="common_success">Success</string>
