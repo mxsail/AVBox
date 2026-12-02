@@ -3,7 +3,8 @@ package com.github.tvbox.osc.ui.player
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.annotation.DimenRes
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
@@ -119,14 +120,19 @@ internal fun PlayerDialog(
         }
     }
 
-    BackHandler { if (!closing) dismissAnimated() }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding(),
-        contentAlignment = Alignment.Center,
+    Dialog(
+        onDismissRequest = { if (!closing) dismissAnimated() },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding(),
+            contentAlignment = Alignment.Center,
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -166,6 +172,7 @@ internal fun PlayerDialog(
                         onClick = {},
                     ),
             )
+        }
         }
     }
 }

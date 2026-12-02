@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,6 +33,8 @@ import com.github.tvbox.osc.R
 import com.github.tvbox.osc.player.state.ParamsChoice
 import com.github.tvbox.osc.player.state.ParamsSheetState
 import com.github.tvbox.osc.player.state.ParamsTab
+import com.github.tvbox.osc.player.state.PlayerActions
+import com.github.tvbox.osc.util.DanmuSettingsState
 import com.github.tvbox.osc.ui.components.AVBoxBottomSheet
 import com.github.tvbox.osc.ui.components.CapsuleSegmentedButton
 import com.github.tvbox.osc.ui.components.LocalSheetDismissThen
@@ -42,6 +45,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun PlayerParamsSheet(
     sheet: ParamsSheetState,
+    actions: PlayerActions,
     decodeChoice: ParamsChoice,
     tab: ParamsTab,
     onTabSelected: (ParamsTab) -> Unit,
@@ -87,21 +91,25 @@ internal fun PlayerParamsSheet(
             )
             Spacer(Modifier.height(playerDim(R.dimen.vs_30)))
             when (tab) {
-                ParamsTab.Playback -> PlaybackParams(sheet, decodeChoice, osdVisible, onToggleOsd, onDismiss)
+                ParamsTab.Playback -> PlaybackParams(sheet, actions, decodeChoice, osdVisible, onToggleOsd, onDismiss)
                 ParamsTab.Picture -> PictureParams(sheet.picture)
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PlaybackParams(
     sheet: ParamsSheetState,
+    actions: PlayerActions,
     decodeChoice: ParamsChoice,
     osdVisible: Boolean,
     onToggleOsd: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val dismissThen = LocalSheetDismissThen.current
+    var danmuOpen by remember { mutableStateOf(DanmuSettingsState.config.open) }
     Column(Modifier.fillMaxWidth()) {
         ParamsChoiceGroup(R.string.player_params_player, sheet.player, R.drawable.player_ic_params_player)
         ParamsGroupDivider()
@@ -113,6 +121,57 @@ private fun PlaybackParams(
         ParamsGroupDivider()
         ParamsChoiceGroup(R.string.live_group_scale, sheet.scale, R.drawable.player_ic_params_scale)
         ParamsGroupDivider()
+        ParamsGroupHeader(R.string.player_params_other, R.drawable.player_ic_params)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(playerDim(R.dimen.vs_10)),
+            verticalArrangement = Arrangement.spacedBy(playerDim(R.dimen.vs_10)),
+        ) {
+            SheetButton(
+                text = stringResource(R.string.player_menu_danmu),
+                iconRes = R.drawable.player_ic_menu_danmu,
+                onClick = {
+                    dismissThen {
+                        onDismiss()
+                        actions.onDanmuSettingClicked()
+                    }
+                },
+                contentPadding = playerDim(R.dimen.vs_20),
+            )
+            SheetButton(
+                text = stringResource(R.string.player_menu_subtitle),
+                iconRes = R.drawable.player_ic_menu_subtitle,
+                onClick = {
+                    dismissThen {
+                        onDismiss()
+                        actions.onSubtitleClicked()
+                    }
+                },
+                contentPadding = playerDim(R.dimen.vs_20),
+            )
+            SheetButton(
+                text = stringResource(R.string.player_menu_audio_track),
+                iconRes = R.drawable.player_ic_menu_audio,
+                onClick = {
+                    dismissThen {
+                        onDismiss()
+                        actions.onAudioTrackClicked()
+                    }
+                },
+                contentPadding = playerDim(R.dimen.vs_20),
+            )
+            SheetButton(
+                text = stringResource(R.string.player_menu_video_track),
+                iconRes = R.drawable.player_ic_menu_video,
+                onClick = {
+                    dismissThen {
+                        onDismiss()
+                        actions.onVideoTrackClicked()
+                    }
+                },
+                contentPadding = playerDim(R.dimen.vs_20),
+            )
+        }
+        ParamsGroupDivider()
         SheetButton(
             text = stringResource(R.string.player_info),
             iconRes = R.drawable.ic_settings_about,
@@ -122,7 +181,6 @@ private fun PlaybackParams(
         )
         sheet.onSearchDanmu?.let { onSearch ->
             Spacer(Modifier.height(playerDim(R.dimen.vs_30)))
-            val dismissThen = LocalSheetDismissThen.current
             SheetButton(
                 text = stringResource(R.string.player_menu_search_danmu),
                 iconRes = R.drawable.player_ic_menu_danmu,

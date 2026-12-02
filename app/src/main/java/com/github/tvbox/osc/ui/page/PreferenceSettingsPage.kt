@@ -168,6 +168,12 @@ fun PreferenceSettingsScreen(onNavigateBack: () -> Unit) {
 
             SettingsGroup(title = stringResource(R.string.settings_group_play_search)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
+                    DetailPlayModeRow(
+                        mode = uiConfig.detailPlayMode,
+                        onSelect = { UiSettingsState.detailPlayMode = it },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.settings_auto_switch_line),
                         leadingIconRes = R.drawable.ic_pref_auto_switch_line,
@@ -361,6 +367,28 @@ fun PreferenceSettingsScreen(onNavigateBack: () -> Unit) {
             },
         )
     }
+}
+
+@Composable
+private fun DetailPlayModeRow(mode: Int, onSelect: (Int) -> Unit) {
+    val options = listOf(
+        stringResource(R.string.settings_detail_play_mode_inline),
+        stringResource(R.string.settings_detail_play_mode_fullscreen),
+    )
+    val selectedIndex = if (mode == com.github.tvbox.osc.util.KVKeys.DETAIL_PLAY_MODE_FULLSCREEN) 1 else 0
+    SettingsOptionMenuRow(
+        title = stringResource(R.string.settings_detail_play_mode),
+        leadingIconRes = R.drawable.ic_detail_line,
+        valueText = options[selectedIndex],
+        options = options,
+        selectedIndex = selectedIndex,
+        onSelect = { idx ->
+            onSelect(
+                if (idx == 1) com.github.tvbox.osc.util.KVKeys.DETAIL_PLAY_MODE_FULLSCREEN
+                else com.github.tvbox.osc.util.KVKeys.DETAIL_PLAY_MODE_INLINE,
+            )
+        },
+    )
 }
 
 @Composable

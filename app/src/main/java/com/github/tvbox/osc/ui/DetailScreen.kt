@@ -11,9 +11,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -92,6 +96,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val playSignal by vm.playSignal.collectAsState()
     val enteringFullscreen by vm.enteringFullscreen.collectAsState()
     val exitingFullscreen by vm.exitingFullscreen.collectAsState()
+    val inlinePlaying by vm.inlinePlaying.collectAsState()
     val vodMenu = rememberVodCardMenuState(
         lookupCollected = vm::isVideoCollected,
         onCollectToggle = vm::toggleVideoCollect,
@@ -118,11 +123,13 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
         configuration.screenWidthDp,
         configuration.screenHeightDp,
     )
-    LaunchedEffect(heroGone, flatHero) { activity.setStatusBarIconsLight(heroGone && !flatHero) }
-
     val isLandscapeNow = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val fullBox = DetailFullScreenFrame.fullBox(rotating, full, isLandscapeNow)
     val inTransition = enteringFullscreen || exitingFullscreen
+    val showInlinePlayer = inlinePlaying && !fullBox && !inPip && !inTransition
+    LaunchedEffect(heroGone, flatHero, showInlinePlayer) {
+        activity.setStatusBarIconsLight(heroGone && !flatHero && !showInlinePlayer)
+    }
     var slideWidthPx by remember { mutableFloatStateOf(0f) }
 
     val container = activity.playContainer
@@ -322,18 +329,40 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
 
                         is DetailViewModel.PageState.Ready -> {
                             CompositionLocalProvider(LocalTopBarGlassBackdrop provides pageBackdrop) {
-                                DetailContent(
-                                    activity = activity,
-                                    vm = vm,
-                                    listState = listState,
-                                    onPosterPic = { backdropPic = it },
-                                    onSeed = { argb -> if (argb != null) backdropSeed = argb },
-                                )
+                                if (showInlinePlayer) {
+                                    Column(modifier = Modifier.fillMaxSize()) {
+                                        Spacer(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .statusBarsPadding()
+                                                .aspectRatio(16f / 9f),
+                                        )
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            DetailContent(
+                                                activity = activity,
+                                                vm = vm,
+                                                listState = listState,
+                                                inlinePlaying = true,
+                                                onPosterPic = { backdropPic = it },
+                                                onSeed = { argb -> if (argb != null) backdropSeed = argb },
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    DetailContent(
+                                        activity = activity,
+                                        vm = vm,
+                                        listState = listState,
+                                        inlinePlaying = false,
+                                        onPosterPic = { backdropPic = it },
+                                        onSeed = { argb -> if (argb != null) backdropSeed = argb },
+                                    )
+                                }
                             }
                         }
                     }
                 }
-                if ((!fullBox && !inPip) || (exitingFullscreen && !inPip)) {
+                if (((!fullBox && !inPip) || (exitingFullscreen && !inPip)) && !showInlinePlayer) {
                     DetailTopScrim(
                         modifier = Modifier.align(Alignment.TopCenter),
                         alpha = if (flatHero) 1f else 1f - heroProgress,
@@ -343,14 +372,24 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
 
             val playerContainer = container
             if (playerContainer != null) {
-                Box(
-                    modifier = Modifier
+                val playerBoxModifier = when {
+                    fullBox || inTransition || inPip -> Modifier
                         .fillMaxSize()
                         .offset {
                             if (inPip) IntOffset.Zero
                             else IntOffset(((1f - slideProgress()) * slideWidthPx).toInt(), 0)
-                        },
-                ) {
+                        }
+                    inlinePlaying -> Modifier
+                        .fillMaxWidth()
+                        .background(Color.Black)
+                        .statusBarsPadding()
+                        .aspectRatio(16f / 9f)
+                        .align(Alignment.TopCenter)
+                    else -> Modifier
+                        .fillMaxSize()
+                        .offset { IntOffset(slideWidthPx.toInt(), 0) }
+                }
+                Box(modifier = playerBoxModifier) {
                     AndroidView(
                         factory = { playerContainer },
                         modifier = Modifier.fillMaxSize(),

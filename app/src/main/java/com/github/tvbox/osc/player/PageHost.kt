@@ -18,5 +18,7 @@ interface PageHost {
 
     fun showEpisodeSheet()
 
+    fun enterFullScreen() {}
+
     fun onPlaybackLinesExhausted(): Boolean
 }

@@ -454,12 +454,6 @@ class VideoPlayerController(
     }
 
     internal fun showLockView() {
-        if (state.previewMode) {
-            state.updateLocked(false)
-            uiHandler.removeCallbacks(lockHideRunnable)
-            state.updateLockState(LockVisibility.GONE)
-            return
-        }
         state.updateLockState(LockVisibility.SHOWN)
         uiHandler.removeCallbacks(lockHideRunnable)
         if (state.locked) {

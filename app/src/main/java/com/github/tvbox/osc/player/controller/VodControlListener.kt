@@ -37,6 +37,8 @@ interface VodControlListener {
 
     fun showEpisodes()
 
+    fun enterFullScreen() {}
+
     fun toggleDanmu(): Boolean
 
     fun searchDanmuUi(longClick: Boolean)

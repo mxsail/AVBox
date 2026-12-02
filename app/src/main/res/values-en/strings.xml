@@ -159,6 +159,7 @@
     <string name="player_params_speed">Speed</string>
     <string name="player_params_time">Opening &amp; ending</string>
     <string name="player_params_player">Player</string>
+    <string name="player_params_other">Other</string>
     <string name="player_params_set_start">Set opening</string>
     <string name="player_params_set_end">Set ending</string>
 
@@ -517,6 +518,9 @@
     <string name="settings_hide_status_bar_subtitle">Extends the home artwork to the top of the screen</string>
     <string name="settings_nav_animation_disable">Disable Navigation Animation</string>
     <string name="settings_nav_live_hidden">Hide Live in Navigation Bar</string>
+    <string name="settings_detail_play_mode">Detail Playback</string>
+    <string name="settings_detail_play_mode_inline">Mini Window</string>
+    <string name="settings_detail_play_mode_fullscreen">Fullscreen</string>
     <string name="settings_auto_switch_line">Auto Switch Line</string>
     <string name="settings_m3u8_purify">M3U8 Purify</string>
     <string name="settings_danmu_switch">Danmaku Switch</string>

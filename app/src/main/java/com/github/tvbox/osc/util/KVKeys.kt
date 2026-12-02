@@ -68,6 +68,9 @@ object KVKeys {
     const val NAV_LIVE_HIDDEN = "nav_live_hidden"
     const val MUSIC_AUTO_OPEN_PAGE = "music_auto_open_page"
     const val PLAY_BACKGROUND_MODE = "play_background_mode"
+    const val DETAIL_PLAY_MODE = "detail_play_mode"
+    const val DETAIL_PLAY_MODE_INLINE = 0
+    const val DETAIL_PLAY_MODE_FULLSCREEN = 1
     const val WEBDAV_ENABLED = "webdav_enabled"
     const val WEBDAV_URL = "webdav_url"
     const val WEBDAV_DIR = "webdav_dir"

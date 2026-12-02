@@ -37,10 +37,15 @@ import kotlinx.coroutines.launch
 private val DANMU_SPEEDS = listOf(2.4f, 1.8f, 1.5f, 1.0f)
 
 @Composable
-fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
+fun DanmuSettingSheet(
+    sheet: DanmuSettingSheetState,
+    onToggleDanmu: (() -> Unit)? = null,
+    onDismiss: () -> Unit,
+) {
     PlayerDialog(onDismiss = onDismiss) {
         val dismissThen = LocalPlayerSheetDismissThen.current
         SheetPanel(width = playerDim(R.dimen.vs_520)) {
+            var danmuOpen by remember { mutableStateOf(DanmuSettingsState.config.open) }
             var colorIdx by remember { mutableIntStateOf(if (DanmuSettingsState.config.randomColor) 1 else 0) }
             var speedIdx by remember {
                 mutableIntStateOf(DANMU_SPEEDS.indexOf(DanmuSettingsState.config.speed).coerceAtLeast(0))
@@ -69,6 +74,20 @@ fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
                 sheet.onSettingsApplied(forColor)
             }
 
+            SheetLabelRow(stringResource(R.string.settings_danmu_switch)) {
+                SheetChipRow(
+                    options = listOf("关闭", "开启"),
+                    selected = if (danmuOpen) 1 else 0,
+                    onSelect = { idx ->
+                        val next = idx == 1
+                        if (next != danmuOpen) {
+                            danmuOpen = next
+                            DanmuSettingsState.open = next
+                            onToggleDanmu?.invoke()
+                        }
+                    },
+                )
+            }
             SheetLabelRow(stringResource(R.string.danmu_online)) {
                 SheetButton(
                     text = stringResource(R.string.common_search),

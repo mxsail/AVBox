@@ -71,7 +71,7 @@ fun PlayerOverlay(
         val iconBox = playerIconBox(maxWidth - playerEdgePadding() * 2)
         PlayerTipLayer(state)
         PlayerSlideVisibility(
-            visible = state.topLeftVisible || (state.topRightVisible && !state.previewMode),
+            visible = state.topLeftVisible || state.topRightVisible,
             fromTop = true,
         ) {
             PlayerTopBar(state, actions)
@@ -113,6 +113,7 @@ fun PlayerOverlay(
         state.paramsSheet?.let { sheet ->
             PlayerParamsSheet(
                 sheet = sheet,
+                actions = actions,
                 decodeChoice = decodeChoice,
                 tab = state.paramsTab,
                 onTabSelected = state::selectParamsTab,
@@ -124,7 +125,11 @@ fun PlayerOverlay(
         }
 
         state.danmuSettingSheet?.let { sheet ->
-            DanmuSettingSheet(sheet) { state.dismissDanmuSettingSheet() }
+            DanmuSettingSheet(
+                sheet = sheet,
+                onToggleDanmu = actions::onDanmuSettingLongClicked,
+                onDismiss = state::dismissDanmuSettingSheet,
+            )
         }
         state.danmuSearchSheet?.let { sheet ->
             DanmuSearchSheet(sheet) { state.dismissDanmuSearchSheet() }

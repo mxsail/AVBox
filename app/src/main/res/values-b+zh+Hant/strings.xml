@@ -159,6 +159,7 @@
     <string name="player_params_speed">調整倍速</string>
     <string name="player_params_time">片頭片尾</string>
     <string name="player_params_player">播放器</string>
+    <string name="player_params_other">其他</string>
     <string name="player_params_set_start">設為片頭</string>
     <string name="player_params_set_end">設為片尾</string>
 
@@ -517,6 +518,9 @@
     <string name="settings_hide_status_bar_subtitle">開啟後封面延伸至螢幕頂部</string>
     <string name="settings_nav_animation_disable">停用導覽動畫</string>
     <string name="settings_nav_live_hidden">導覽列隱藏直播</string>
+    <string name="settings_detail_play_mode">詳情頁播放</string>
+    <string name="settings_detail_play_mode_inline">小窗播放</string>
+    <string name="settings_detail_play_mode_fullscreen">全螢幕播放</string>
     <string name="settings_auto_switch_line">自動換線</string>
     <string name="settings_m3u8_purify">M3U8 淨化</string>
     <string name="settings_danmu_switch">彈幕開關</string>

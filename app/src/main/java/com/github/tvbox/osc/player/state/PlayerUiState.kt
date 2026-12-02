@@ -620,6 +620,7 @@ interface PlayerActions {
     fun onInfoOsdClicked()
     fun onBackClicked()
     fun onLockClicked()
+    fun onFullScreenClicked() {}
 
     fun onParseSelected(position: Int)
 

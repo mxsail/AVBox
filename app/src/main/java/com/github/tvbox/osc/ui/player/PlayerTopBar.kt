@@ -155,7 +155,7 @@ internal const val TOP_BAR_BACK_TAG = "playerTopBarBack"
 fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions) {
     val configuration = LocalConfiguration.current
     val showActionsInTopBar = configuration.orientation != Configuration.ORIENTATION_PORTRAIT
-    val rightVisible = state.topRightVisible && !state.previewMode
+    val rightVisible = state.topRightVisible
     val edge = playerEdgePadding()
     val topPad = if (state.previewMode) PreviewTopPadding else FullscreenTopPadding
     val batteryIconSize = if (configuration.smallestScreenWidthDp >= 600) {
@@ -256,15 +256,52 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions) {
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                if (rightVisible && showActionsInTopBar) {
-                    PlayerActionIcons(
-                        actions = actions,
-                        size = TopBarActionSize,
-                        iconSize = TopBarActionIconSize,
-                    )
+                if (rightVisible) {
+                    if (state.previewMode) {
+                        PreviewTopRightActions(actions = actions)
+                    } else if (showActionsInTopBar) {
+                        PlayerActionIcons(
+                            actions = actions,
+                            size = TopBarActionSize,
+                            iconSize = TopBarActionIconSize,
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PreviewTopRightActions(actions: PlayerActions) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(playerDim(R.dimen.vs_8)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlayerActionIconButton(
+            iconRes = R.drawable.ic_lucide_cast,
+            contentDescription = stringResource(R.string.common_cast),
+            box = TopBarActionSize,
+            iconSize = TopBarActionIconSize,
+            expand = false,
+            onClick = actions::onCastClicked,
+        )
+        PlayerActionIconButton(
+            iconRes = R.drawable.ic_lucide_pip,
+            contentDescription = stringResource(R.string.player_pip),
+            box = TopBarActionSize,
+            iconSize = TopBarActionIconSize,
+            expand = false,
+            onClick = actions::onPipClicked,
+        )
+        PlayerActionIconButton(
+            iconRes = R.drawable.player_ic_params,
+            contentDescription = stringResource(R.string.player_menu_more),
+            box = TopBarActionSize,
+            iconSize = TopBarActionIconSize,
+            expand = false,
+            onClick = actions::onParamsClicked,
+        )
     }
 }
 

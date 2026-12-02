@@ -26,6 +26,7 @@ import com.github.tvbox.osc.bean.TmdbEpisode
 import com.github.tvbox.osc.bean.TmdbPerson
 import com.github.tvbox.osc.bean.TmdbPosterCache
 import com.github.tvbox.osc.util.KV
+import com.github.tvbox.osc.ui.settings.UiSettingsState
 import com.github.tvbox.osc.util.KVKeys
 import com.github.tvbox.osc.util.TmdbImages
 import com.github.tvbox.osc.util.HistoryHelper
@@ -100,6 +101,8 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     val enteringFullscreen = _enteringFullscreen.asStateFlow()
     private val _exitingFullscreen = MutableStateFlow(false)
     val exitingFullscreen = _exitingFullscreen.asStateFlow()
+    private val _inlinePlaying = MutableStateFlow(false)
+    val inlinePlaying = _inlinePlaying.asStateFlow()
     private val _playSignal = MutableStateFlow(0)
     val playSignal = _playSignal.asStateFlow()
     private val _collected = MutableStateFlow(false)
@@ -486,6 +489,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         _qualityOptions.value = emptyList()
         _qualitySelected.value = 0
         _episodeSheet.value = false
+        _inlinePlaying.value = false
         _pageState.value = PageState.Loading
         fallbackEpisode = null
         fallbackEpisodeIndex = -1
@@ -510,7 +514,9 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         }
         val next = DetailFullScreenSlide.exit(slideState()) ?: return
         applySlideState(next)
-        Thunder.cancelPendingParse()
+        if (UiSettingsState.config.detailPlayMode != KVKeys.DETAIL_PLAY_MODE_INLINE) {
+            Thunder.cancelPendingParse()
+        }
         _rotating.value = DetailPlaybackCommands.exitFullScreenState(facts).second
     }
 
@@ -543,7 +549,9 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     internal fun applyPlaybackEntry(entry: DetailPlaybackEntry, resumable: Boolean = false) {
-        val plan = DetailPlaybackPolicy.plan(entry, resumable)
+        val inlineMode = UiSettingsState.config.detailPlayMode == KVKeys.DETAIL_PLAY_MODE_INLINE
+        val plan = DetailPlaybackPolicy.plan(entry, resumable, inlineMode)
+        if (plan.enterInline) _inlinePlaying.value = true
         if (plan.enterFullScreen) enterFullscreen()
         if (plan.startPlayback) _playSignal.value += 1
     }

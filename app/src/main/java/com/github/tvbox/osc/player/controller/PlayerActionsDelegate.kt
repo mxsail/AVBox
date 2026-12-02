@@ -246,6 +246,12 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
         hideBottom()
     }
 
+    override fun onFullScreenClicked() {
+        if (host.state.locked) return
+        host.listener?.enterFullScreen()
+        hideBottom()
+    }
+
     override fun onParamsClicked() {
         keepControlsAlive()
         host.state.openParamsSheet(host.config.buildParamsSheet())

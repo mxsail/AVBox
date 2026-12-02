@@ -42,6 +42,7 @@ import com.github.tvbox.osc.player.core.PlayState
 import com.github.tvbox.osc.player.state.PlaybackSettingsState
 import com.github.tvbox.osc.ui.player.PlayContainer
 import com.github.tvbox.osc.ui.settings.UiSettingsState
+import com.github.tvbox.osc.util.KVKeys
 import com.github.tvbox.osc.ui.theme.AVBoxTheme
 import com.github.tvbox.osc.ui.theme.AppThemeState
 import com.github.tvbox.osc.util.AppLog
@@ -148,7 +149,8 @@ class DetailActivity : BaseActivity(), PageHost {
                 if (vm.exitingFullscreen.value) return
                 if (vm.fullScreen.value) {
                     if (container != null && container.onBackPressed()) return
-                    if (DetailPlaybackPolicy.plan(DetailPlaybackEntry.ExitFullscreen).stopPlayback) {
+                    val inlineMode = UiSettingsState.config.detailPlayMode == KVKeys.DETAIL_PLAY_MODE_INLINE
+                    if (DetailPlaybackPolicy.plan(DetailPlaybackEntry.ExitFullscreen, inlineMode = inlineMode).stopPlayback) {
                         container?.stopForExitFullscreen()
                     }
                     vm.onFullScreenToggleRequested(false, playbackFacts())
@@ -249,6 +251,10 @@ class DetailActivity : BaseActivity(), PageHost {
 
     override fun showEpisodeSheet() {
         if (vm.vodInfo != null) vm.showEpisodeSheet()
+    }
+
+    override fun enterFullScreen() {
+        vm.onFullScreenToggleRequested(true, playbackFacts())
     }
 
     fun playCurrent() {

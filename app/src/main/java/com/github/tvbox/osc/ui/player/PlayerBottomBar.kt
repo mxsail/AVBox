@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -116,21 +119,20 @@ fun PlayerBottomBar(
             }
         }
 
-        if (portraitActions) {
+        if (portraitActions && !state.previewMode) {
             PlayerActionIcons(
                 actions = actions,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 8.dp),
-                size = if (state.previewMode) TopBarActionSize else playerDim(R.dimen.vs_70),
-                iconSize = if (state.previewMode) TopBarActionIconSize else playerDim(R.dimen.vs_50),
+                size = playerDim(R.dimen.vs_70),
+                iconSize = playerDim(R.dimen.vs_50),
                 spread = true,
             )
         }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(end = if (state.previewMode) 44.dp else 0.dp),
         ) {
             if (state.previewMode) {
                 PreviewPlayPauseButton(state, actions)
@@ -153,8 +155,22 @@ fun PlayerBottomBar(
                     fontSize = playerTextSize(R.dimen.ts_20),
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
-                    modifier = Modifier.widthIn(min = 48.dp),
+                    modifier = Modifier.widthIn(min = 44.dp),
                 )
+                Box(
+                    modifier = Modifier
+                        .padding(start = 6.dp)
+                        .size(32.dp)
+                        .playerPressEffect(onTap = actions::onFullScreenClicked),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Fullscreen,
+                        contentDescription = "全屏",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
 

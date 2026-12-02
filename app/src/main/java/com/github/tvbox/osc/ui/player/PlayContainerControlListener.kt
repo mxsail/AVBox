@@ -36,6 +36,10 @@ class PlayContainerControlListener(private val container: PlayContainer) : VodCo
         container.pageHostRef?.showEpisodeSheet()
     }
 
+    override fun enterFullScreen() {
+        container.pageHostRef?.enterFullScreen()
+    }
+
     override fun searchDanmuUi(longClick: Boolean) {
         val vod = container.scheduler.vod()
         val series = if (vod == null) {
