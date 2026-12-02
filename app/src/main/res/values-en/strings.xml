@@ -488,6 +488,8 @@
     <string name="settings_play">Playback Settings</string>
     <string name="settings_play_subtitle">Playback engine and decoding mode</string>
     <string name="settings_preference_subtitle">Change the app preferences</string>
+    <string name="settings_backup_restore">Backup &amp; Restore</string>
+    <string name="settings_backup_restore_subtitle">Local backup &amp; WebDAV cloud sync</string>
     <string name="settings_default_page">Default Start Page</string>
     <string name="settings_default_page_subtitle">Where the app opens on launch</string>
     <string name="settings_history_limit">History Limit</string>

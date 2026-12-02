@@ -201,6 +201,24 @@ fun PlaySettingsScreen(onNavigateBack: () -> Unit) {
                         onCheckedChange = { UiSettingsState.musicAutoOpenPage = it },
                     )
                 }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    val uiConfig = UiSettingsState.config
+                    var sliderSpeed by remember(uiConfig.longPressSpeed) { mutableStateOf(uiConfig.longPressSpeed) }
+                    SettingsSliderRow(
+                        title = stringResource(R.string.settings_long_press_speed),
+                        leadingIconRes = R.drawable.ic_pref_long_press_speed,
+                        value = sliderSpeed.toFloat(),
+                        valueText = "${sliderSpeed}x",
+                        valueRange = 2f..10f,
+                        steps = 7,
+                        onValueChange = { sliderSpeed = (it - 2).roundToInt() + 2 },
+                        onValueChangeFinished = {
+                            if (sliderSpeed != uiConfig.longPressSpeed) {
+                                UiSettingsState.longPressSpeed = sliderSpeed
+                            }
+                        },
+                    )
+                }
                 SettingsCard(SettingsCardPosition.LAST) {
                     val bgOptions = listOf(
                         stringResource(R.string.settings_play_background_off),

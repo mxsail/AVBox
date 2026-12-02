@@ -65,7 +65,6 @@ fun PreferenceSettingsScreen(onNavigateBack: () -> Unit) {
     val playbackConfig = PlaybackSettingsState.config
     val danmuConfig = DanmuSettingsState.config
     val searchConfig = SearchSettingsState.config
-    var sliderSpeed by remember(uiConfig.longPressSpeed) { mutableStateOf(uiConfig.longPressSpeed) }
     var sliderBuffer by remember(playbackConfig.bufferTimes) { mutableStateOf(playbackConfig.bufferTimes) }
     var sliderThreads by remember(searchConfig.searchThreads) { mutableStateOf(searchConfig.searchThreads) }
     var danmuApiDialog by remember { mutableStateOf(false) }
@@ -198,22 +197,6 @@ fun PreferenceSettingsScreen(onNavigateBack: () -> Unit) {
                         leadingIconRes = R.drawable.ic_pref_danmu_api,
                         valueText = stringResource(if (danmuConfig.api.isEmpty()) R.string.common_not_set else R.string.common_set),
                         onClick = { danmuApiDialog = true },
-                    )
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
-                    SettingsSliderRow(
-                        title = stringResource(R.string.settings_long_press_speed),
-                        leadingIconRes = R.drawable.ic_pref_long_press_speed,
-                        value = sliderSpeed.toFloat(),
-                        valueText = "${sliderSpeed}x",
-                        valueRange = 2f..10f,
-                        steps = 7,
-                        onValueChange = { sliderSpeed = (it - 2).roundToInt() + 2 },
-                        onValueChangeFinished = {
-                            if (sliderSpeed != uiConfig.longPressSpeed) {
-                                UiSettingsState.longPressSpeed = sliderSpeed
-                            }
-                        },
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {

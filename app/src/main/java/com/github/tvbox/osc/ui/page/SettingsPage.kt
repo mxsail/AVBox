@@ -75,6 +75,7 @@ import com.github.tvbox.osc.R
 import com.github.tvbox.osc.bean.VodInfo
 import com.github.tvbox.osc.data.AppGraph
 import com.github.tvbox.osc.data.CurrentSubscription
+import com.github.tvbox.osc.ui.BackupRestoreActivity
 import com.github.tvbox.osc.ui.ConfigManageActivity
 import com.github.tvbox.osc.ui.DownloadManageActivity
 import com.github.tvbox.osc.ui.FollowingActivity
@@ -491,6 +492,12 @@ private fun MineFeatureTilesCard(context: Context) {
             subtitle = stringResource(R.string.settings_preference_subtitle),
             accentColor = colorScheme.secondary,
         ) { PreferenceSettingsActivity.start(context) },
+        MineFeatureTile(
+            icon = R.drawable.ic_lucide_server_nas,
+            title = stringResource(R.string.settings_backup_restore),
+            subtitle = stringResource(R.string.settings_backup_restore_subtitle),
+            accentColor = colorScheme.primary,
+        ) { BackupRestoreActivity.start(context) },
     )
 
     Card(

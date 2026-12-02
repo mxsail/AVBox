@@ -488,6 +488,8 @@
     <string name="settings_play">播放设置</string>
     <string name="settings_play_subtitle">播放核心和解码方式</string>
     <string name="settings_preference_subtitle">修改应用的使用偏好</string>
+    <string name="settings_backup_restore">备份与恢复</string>
+    <string name="settings_backup_restore_subtitle">本地备份与 WebDAV 云端同步</string>
     <string name="settings_default_page">默认启动页</string>
     <string name="settings_default_page_subtitle">首次打开应用的所在位置</string>
     <string name="settings_history_limit">历史记录上限</string>

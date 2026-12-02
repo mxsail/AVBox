@@ -114,6 +114,8 @@
         <activity
             android:name=".ui.PreferenceSettingsActivity" />
         <activity
+            android:name=".ui.BackupRestoreActivity" />
+        <activity
             android:name=".ui.RecordsActivity" />
         <activity
             android:name=".ui.FollowingActivity" />

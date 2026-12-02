@@ -1,6 +1,7 @@
 package com.github.tvbox.osc.util
 
 import android.content.Context
+import java.io.File
 
 import com.github.tvbox.osc.util.kv.KVCodec
 import com.tencent.mmkv.MMKV
@@ -78,5 +79,17 @@ object KV {
         val instance = store
         if (instance == null) throw IllegalStateException("KV.init(Context) 未调用") // i18n: keep(异常消息)
         return instance
+    }
+
+    @JvmStatic
+    fun backupToDir(dstDir: File): Boolean {
+        if (!dstDir.exists()) dstDir.mkdirs()
+        return MMKV.backupOneToDirectory(MMAP_ID, dstDir.absolutePath, null)
+    }
+
+    @JvmStatic
+    fun restoreFromDir(srcDir: File): Boolean {
+        if (!srcDir.exists()) return false
+        return MMKV.restoreOneMMKVFromDirectory(MMAP_ID, srcDir.absolutePath, null)
     }
 }

@@ -104,4 +104,6 @@
     <string name="player_reex">Reex</string>
     <string name="player_kodi">Kodi</string>
     <string name="player_vlc">VLC</string>
+    <string name="settings_backup_restore">備份與還原</string>
+    <string name="settings_backup_restore_subtitle">本機快照與 WebDAV 雲同步</string>
 </resources>
