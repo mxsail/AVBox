@@ -23,7 +23,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -91,7 +91,7 @@ internal fun HistoryTab(
                 .padding(bottom = navBottom),
             contentAlignment = Alignment.Center,
         ) {
-            ContainedLoadingIndicator(Modifier.size(64.dp))
+            LoadingIndicator(Modifier.size(64.dp))
         }
 
         else -> AnimatedContent(

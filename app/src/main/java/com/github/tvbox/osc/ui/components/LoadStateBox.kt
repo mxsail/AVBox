@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +34,7 @@ fun LoadStateBox(
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
     emptyIconRes: Int? = null,
-    loadingContent: @Composable () -> Unit = { ContainedLoadingIndicator(Modifier.size(64.dp)) },
+    loadingContent: @Composable () -> Unit = { LoadingIndicator(Modifier.size(64.dp)) },
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         when (state) {
