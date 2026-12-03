@@ -92,6 +92,7 @@ fun AppTopBarScaffold(
                     modifier = Modifier
                         .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
                         .padding(start = topBarStartInset),
+                    expandedHeight = 52.dp,
                     windowInsets = WindowInsets(0, 0, 0, 0),
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
