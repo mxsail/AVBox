@@ -478,17 +478,6 @@ private fun LineSection(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = 8.dp),
             )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = stringResource(R.string.detail_source, displaySourceName),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .padding(start = 12.dp)
-                    .widthIn(max = 180.dp),
-            )
         }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),

@@ -693,6 +693,6 @@
     <string name="download_cellular_confirm">繼續下載</string>
     <string name="download_offline_playing">正在播放本地離線快取</string>
     <string name="theme_nav_material">介面材質</string>
-    <string name="theme_nav_material_you">Material Design 3 Expressive</string>
+    <string name="theme_nav_material_you">Material 3 Expressive</string>
     <string name="theme_nav_material_liquid">液態玻璃</string>
 </resources>

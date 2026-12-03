@@ -43,6 +43,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -621,9 +622,9 @@ fun HomePullRefreshIndicator(
     ) {
         Crossfade(targetState = isRefreshing) { refreshing ->
             if (refreshing) {
-                ContainedLoadingIndicator(modifier = Modifier.size(48.dp))
+                LoadingIndicator(modifier = Modifier.size(48.dp))
             } else {
-                ContainedLoadingIndicator(
+                LoadingIndicator(
                     progress = { state.distanceFraction },
                     modifier = Modifier
                         .size(48.dp)

@@ -131,12 +131,9 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
 
             SettingsGroup(title = stringResource(R.string.theme_color)) {
                 ThemeCard(SettingsCardPosition.FIRST) {
-                    CustomThemeSwitchRow(
-                        checked = isCustom,
-                        onCheckedChange = { checked ->
-                            AppThemeState.source =
-                                if (checked) ThemeSource.CUSTOM else ThemeSource.SYSTEM
-                        },
+                    ThemeModeRow(
+                        currentMode = config.mode,
+                        onModeSelected = { AppThemeState.mode = it },
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
@@ -147,22 +144,12 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                     )
                 }
                 ThemeCard(SettingsCardPosition.MIDDLE) {
-                    ThemeModeRow(
-                        currentMode = config.mode,
-                        onModeSelected = { AppThemeState.mode = it },
-                    )
-                }
-                ThemeCard(SettingsCardPosition.MIDDLE) {
-                    val materialOptions = listOf(
-                        stringResource(R.string.theme_nav_material_you),
-                        stringResource(R.string.theme_nav_material_liquid),
-                    )
-                    SettingsOptionMenuRow(
-                        title = stringResource(R.string.theme_nav_material),
-                        valueText = materialOptions[if (glassConfig.navbarEnabled) 1 else 0],
-                        options = materialOptions,
-                        selectedIndex = if (glassConfig.navbarEnabled) 1 else 0,
-                        onSelect = { idx -> LiquidGlassState.setInterfaceMaterial(idx == 1) },
+                    CustomThemeSwitchRow(
+                        checked = isCustom,
+                        onCheckedChange = { checked ->
+                            AppThemeState.source =
+                                if (checked) ThemeSource.CUSTOM else ThemeSource.SYSTEM
+                        },
                     )
                 }
                 ThemeCard(SettingsCardPosition.MIDDLE, enabled = isCustom) {
@@ -194,6 +181,19 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                 val effectiveFloating = glassConfig.navbarEnabled || uiSettings.navFloating
                 val labelsForcedOff = !glassConfig.navbarEnabled && uiSettings.navFloating
                 SettingsCard(SettingsCardPosition.FIRST) {
+                    val materialOptions = listOf(
+                        stringResource(R.string.theme_nav_material_you),
+                        stringResource(R.string.theme_nav_material_liquid),
+                    )
+                    SettingsOptionMenuRow(
+                        title = stringResource(R.string.theme_nav_material),
+                        valueText = materialOptions[if (glassConfig.navbarEnabled) 1 else 0],
+                        options = materialOptions,
+                        selectedIndex = if (glassConfig.navbarEnabled) 1 else 0,
+                        onSelect = { idx -> LiquidGlassState.setInterfaceMaterial(idx == 1) },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.theme_nav_floating),
                         subtitle = stringResource(R.string.theme_nav_floating_subtitle),
