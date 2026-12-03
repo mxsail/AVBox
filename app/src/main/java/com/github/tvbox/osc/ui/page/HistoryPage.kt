@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -60,11 +62,12 @@ internal fun HistoryTab(
     editMode: Boolean,
     selected: Set<String>,
     onToggleSelected: (String) -> Unit,
-    onRequestDelete: (VodInfo) -> Unit,
+    onLongClickSelect: (String) -> Unit,
     navStart: Dp,
     navBottom: Dp,
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val items by vm.items.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
     val episodeTotals by vm.episodeTotals.collectAsStateWithLifecycle()
@@ -160,7 +163,12 @@ internal fun HistoryTab(
                                     }
                                 },
                                 onLongClick = {
-                                    if (editMode) onToggleSelected(itemKey) else onRequestDelete(item)
+                                    if (editMode) {
+                                        onToggleSelected(itemKey)
+                                    } else {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onLongClickSelect(itemKey)
+                                    }
                                 },
                             )
                         }

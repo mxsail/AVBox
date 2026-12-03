@@ -148,7 +148,7 @@ fun SettingsPage(
             Box(Modifier.padding(horizontal = 14.dp)) {
                 MineHistoryCard(
                     items = historyItems,
-                    onOpenAll = { RecordsActivity.start(context) },
+                    onOpenAll = { RecordsActivity.startHistory(context) },
                     onExplore = onNavigateHome,
                     onOpenVod = { vod ->
                         context.jumpToDetail(vod.id, vod.sourceKey, vod.name, vod.pic)
@@ -280,7 +280,7 @@ private fun MineHistoryCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(R.string.tab_records),
+                    text = stringResource(R.string.settings_watch_history),
                     color = colorScheme.onSurface,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -292,7 +292,7 @@ private fun MineHistoryCard(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.ChevronRight,
-                        contentDescription = stringResource(R.string.tab_records),
+                        contentDescription = stringResource(R.string.settings_watch_history),
                         tint = colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
                     )
@@ -462,6 +462,12 @@ private fun MineFeatureTilesCard(context: Context) {
             subtitle = stringResource(R.string.settings_following_subtitle),
             accentColor = colorScheme.tertiary,
         ) { FollowingActivity.start(context) },
+        MineFeatureTile(
+            icon = R.drawable.ic_tab_collect,
+            title = stringResource(R.string.settings_collect_title),
+            subtitle = stringResource(R.string.settings_collect_subtitle),
+            accentColor = colorScheme.secondary,
+        ) { RecordsActivity.startCollect(context) },
         MineFeatureTile(
             icon = R.drawable.ic_lucide_download,
             title = stringResource(R.string.download_manage_title),

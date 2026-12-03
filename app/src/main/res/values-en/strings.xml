@@ -208,6 +208,9 @@
     <string name="tab_following">Following</string>
     <string name="settings_records_subtitle">Watch history &amp; favorites</string>
     <string name="settings_following_subtitle">Weekly episode calendar</string>
+    <string name="settings_watch_history">Watch History</string>
+    <string name="settings_collect_title">My Favorites</string>
+    <string name="settings_collect_subtitle">View your favorite titles</string>
     <string name="tab_mine">Me</string>
     <string name="weekday_mon">Mon</string>
     <string name="weekday_tue">Tue</string>

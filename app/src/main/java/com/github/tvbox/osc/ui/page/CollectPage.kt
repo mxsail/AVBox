@@ -40,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,11 +67,12 @@ internal fun CollectTab(
     editMode: Boolean,
     selected: Set<Int>,
     onToggleSelected: (Int) -> Unit,
-    onRequestDelete: (VodCollect) -> Unit,
+    onLongClickSelect: (Int) -> Unit,
     navStart: Dp,
     navBottom: Dp,
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val items by vm.items.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
@@ -170,7 +173,12 @@ internal fun CollectTab(
                                     }
                                 },
                                 onLongClick = {
-                                    if (editMode) onToggleSelected(item.id) else onRequestDelete(item)
+                                    if (editMode) {
+                                        onToggleSelected(item.id)
+                                    } else {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onLongClickSelect(item.id)
+                                    }
                                 },
                             )
                         }

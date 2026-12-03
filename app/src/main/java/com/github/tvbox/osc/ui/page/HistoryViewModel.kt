@@ -153,6 +153,11 @@ class HistoryViewModel(
         _editMode.value = true
     }
 
+    fun enterEditWithSelection(key: String) {
+        _editMode.value = true
+        _selected.value = _selected.value + key
+    }
+
     fun exitEdit() {
         _editMode.value = false
         _selected.value = emptySet()
@@ -160,6 +165,14 @@ class HistoryViewModel(
 
     fun toggleSelected(key: String) {
         _selected.value = if (key in _selected.value) _selected.value - key else _selected.value + key
+    }
+
+    fun selectAll(keys: Set<String>) {
+        _selected.value = keys
+    }
+
+    fun clearSelection() {
+        _selected.value = emptySet()
     }
 
     fun pruneSelection(keys: Set<String>) {

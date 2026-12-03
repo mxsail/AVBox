@@ -82,6 +82,11 @@ class CollectViewModel(
         _editMode.value = true
     }
 
+    fun enterEditWithSelection(id: Int) {
+        _editMode.value = true
+        _selected.value = _selected.value + id
+    }
+
     fun exitEdit() {
         _editMode.value = false
         _selected.value = emptySet()
@@ -89,6 +94,14 @@ class CollectViewModel(
 
     fun toggleSelected(id: Int) {
         _selected.value = if (id in _selected.value) _selected.value - id else _selected.value + id
+    }
+
+    fun selectAll(ids: Set<Int>) {
+        _selected.value = ids
+    }
+
+    fun clearSelection() {
+        _selected.value = emptySet()
     }
 
     fun pruneSelection(ids: Set<Int>) {

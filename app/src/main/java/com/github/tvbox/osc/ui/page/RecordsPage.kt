@@ -3,25 +3,46 @@ package com.github.tvbox.osc.ui.page
 import com.github.tvbox.osc.api.AppBootstrap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +69,7 @@ import com.github.tvbox.osc.ui.components.SegmentStyle
 import com.github.tvbox.osc.ui.components.TopBarActionBox
 import kotlinx.coroutines.flow.drop
 
-private enum class RecordsMode {
+enum class RecordsMode {
     History,
     Collect,
 }
@@ -65,6 +86,7 @@ private sealed interface RecordsDialog {
 @Composable
 fun RecordsPage(
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    fixedMode: RecordsMode? = null,
     onBack: (() -> Unit)? = null,
 ) {
     val historyVm: HistoryViewModel = viewModel()
@@ -77,7 +99,8 @@ fun RecordsPage(
     val historyIncognito by historyVm.incognito.collectAsStateWithLifecycle()
     val collectItems by collectVm.items.collectAsStateWithLifecycle()
 
-    var mode by rememberSaveable { mutableStateOf(RecordsMode.History) }
+    var selectedMode by rememberSaveable { mutableStateOf(fixedMode ?: RecordsMode.History) }
+    val mode = fixedMode ?: selectedMode
     val historyEdit by historyVm.editMode.collectAsStateWithLifecycle()
     val historySelected by historyVm.selected.collectAsStateWithLifecycle()
     val collectEdit by collectVm.editMode.collectAsStateWithLifecycle()
@@ -141,7 +164,11 @@ fun RecordsPage(
         },
         titleContent = {
             Text(
-                text = stringResource(R.string.tab_records),
+                text = when (fixedMode) {
+                    RecordsMode.History -> stringResource(R.string.settings_watch_history)
+                    RecordsMode.Collect -> stringResource(R.string.settings_collect_title)
+                    null -> stringResource(R.string.tab_records)
+                },
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -208,72 +235,119 @@ fun RecordsPage(
             }
         },
     ) { topPad, _ ->
-        Column(modifier = Modifier.fillMaxSize()) {
-            CapsuleSegmentedButton(
-                options = listOf(
-                    SegmentOption(
-                        label = stringResource(R.string.history_title),
-                        value = RecordsMode.History,
-                        iconPainter = painterResource(R.drawable.ic_tab_history),
-                    ),
-                    SegmentOption(
-                        label = stringResource(R.string.common_collect),
-                        value = RecordsMode.Collect,
-                        iconPainter = painterResource(R.drawable.ic_tab_collect),
-                    ),
-                ),
-                selectedValue = mode,
-                onOptionSelected = { mode = it },
-                style = SegmentStyle.Track,
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                pressMorph = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp + navStart, end = 16.dp, top = topPad + 8.dp),
-            )
-            AnimatedContent(
-                targetState = mode,
-                transitionSpec = {
-                    val toRight = targetState == RecordsMode.Collect
-                    (
-                        slideInHorizontally(spring(stiffness = Spring.StiffnessMedium)) { full ->
-                            if (toRight) full / 4 else -full / 4
-                        } + fadeIn(spring(stiffness = Spring.StiffnessMedium))
-                        ).togetherWith(
-                        slideOutHorizontally(spring(stiffness = Spring.StiffnessMedium)) { full ->
-                            if (toRight) -full / 4 else full / 4
-                        } + fadeOut(spring(stiffness = Spring.StiffnessMedium))
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (fixedMode == null) {
+                    CapsuleSegmentedButton(
+                        options = listOf(
+                            SegmentOption(
+                                label = stringResource(R.string.history_title),
+                                value = RecordsMode.History,
+                                iconPainter = painterResource(R.drawable.ic_tab_history),
+                            ),
+                            SegmentOption(
+                                label = stringResource(R.string.common_collect),
+                                value = RecordsMode.Collect,
+                                iconPainter = painterResource(R.drawable.ic_tab_collect),
+                            ),
+                        ),
+                        selectedValue = mode,
+                        onOptionSelected = { selectedMode = it },
+                        style = SegmentStyle.Track,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        pressMorph = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp + navStart, end = 16.dp, top = topPad + 8.dp),
                     )
-                },
-                label = "recordsSegment",
-            ) { m ->
-                when (m) {
-                    RecordsMode.History -> ProvideTmdbPosterLookup(historyVm) {
-                        HistoryTab(
-                            vm = historyVm,
-                            listState = historyListState,
-                            editMode = historyEdit,
-                            selected = historySelected,
-                            onToggleSelected = { historyVm.toggleSelected(it) },
-                            onRequestDelete = { dialog = RecordsDialog.DeleteHistoryItem(it) },
-                            navStart = navStart,
-                            navBottom = navBottom,
+                }
+                AnimatedContent(
+                    targetState = mode,
+                    modifier = if (fixedMode != null) Modifier.padding(top = topPad) else Modifier,
+                    transitionSpec = {
+                        val toRight = targetState == RecordsMode.Collect
+                        (
+                            slideInHorizontally(spring(stiffness = Spring.StiffnessMedium)) { full ->
+                                if (toRight) full / 4 else -full / 4
+                            } + fadeIn(spring(stiffness = Spring.StiffnessMedium))
+                            ).togetherWith(
+                            slideOutHorizontally(spring(stiffness = Spring.StiffnessMedium)) { full ->
+                                if (toRight) -full / 4 else full / 4
+                            } + fadeOut(spring(stiffness = Spring.StiffnessMedium))
                         )
-                    }
+                    },
+                    label = "recordsSegment",
+                ) { m ->
+                    when (m) {
+                        RecordsMode.History -> ProvideTmdbPosterLookup(historyVm) {
+                            HistoryTab(
+                                vm = historyVm,
+                                listState = historyListState,
+                                editMode = historyEdit,
+                                selected = historySelected,
+                                onToggleSelected = { historyVm.toggleSelected(it) },
+                                onLongClickSelect = { historyVm.enterEditWithSelection(it) },
+                                navStart = navStart,
+                                navBottom = navBottom,
+                            )
+                        }
 
-                    RecordsMode.Collect -> ProvideTmdbPosterLookup(collectVm) {
-                        CollectTab(
-                            vm = collectVm,
-                            listState = collectListState,
-                            editMode = collectEdit,
-                            selected = collectSelected,
-                            onToggleSelected = { collectVm.toggleSelected(it) },
-                            onRequestDelete = { dialog = RecordsDialog.DeleteCollectItem(it) },
-                            navStart = navStart,
-                            navBottom = navBottom,
-                        )
+                        RecordsMode.Collect -> ProvideTmdbPosterLookup(collectVm) {
+                            CollectTab(
+                                vm = collectVm,
+                                listState = collectListState,
+                                editMode = collectEdit,
+                                selected = collectSelected,
+                                onToggleSelected = { collectVm.toggleSelected(it) },
+                                onLongClickSelect = { collectVm.enterEditWithSelection(it) },
+                                navStart = navStart,
+                                navBottom = navBottom,
+                            )
+                        }
                     }
                 }
+            }
+
+            val totalCount = if (isHistory) historyItems.size else collectItems.size
+            val isAllSelected = totalCount > 0 && selectedCount == totalCount
+            AnimatedVisibility(
+                visible = editing && canEdit,
+                enter = slideInVertically(
+                    initialOffsetY = { it },
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                ) + fadeIn() + scaleIn(initialScale = 0.85f),
+                exit = slideOutVertically(
+                    targetOffsetY = { it },
+                    animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                ) + fadeOut() + scaleOut(targetScale = 0.85f),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = navBottom + 16.dp, start = 16.dp + navStart, end = 16.dp),
+            ) {
+                RecordsFloatingToolbar(
+                    isAllSelected = isAllSelected,
+                    selectedCount = selectedCount,
+                    onToggleSelectAll = {
+                        if (isHistory) {
+                            if (isAllSelected) historyVm.clearSelection()
+                            else historyVm.selectAll(historyItems.map { HistoryViewModel.key(it) }.toSet())
+                        } else {
+                            if (isAllSelected) collectVm.clearSelection()
+                            else collectVm.selectAll(collectItems.map { it.id }.toSet())
+                        }
+                    },
+                    onDeleteSelected = {
+                        dialog = if (isHistory) {
+                            RecordsDialog.DeleteSelectedHistory
+                        } else {
+                            RecordsDialog.DeleteSelectedCollect
+                        }
+                    },
+                )
             }
         }
     }
@@ -336,5 +410,93 @@ fun RecordsPage(
             onConfirm = { collectVm.deleteSelected(listOf(current.item)) },
             onDismiss = { dialog = null },
         )
+    }
+}
+
+@Composable
+private fun RecordsFloatingToolbar(
+    isAllSelected: Boolean,
+    selectedCount: Int,
+    onToggleSelectAll: () -> Unit,
+    onDeleteSelected: () -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        shape = CircleShape,
+        color = colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+        tonalElevation = 6.dp,
+        shadowElevation = 10.dp,
+        border = BorderStroke(
+            width = 1.dp,
+            color = colorScheme.outlineVariant.copy(alpha = 0.35f),
+        ),
+        modifier = Modifier
+            .wrapContentWidth()
+            .height(56.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+        ) {
+            FilledTonalButton(
+                onClick = onToggleSelectAll,
+                shape = CircleShape,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = if (isAllSelected) colorScheme.secondaryContainer else colorScheme.surfaceContainerHighest,
+                    contentColor = if (isAllSelected) colorScheme.onSecondaryContainer else colorScheme.onSurface,
+                ),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.height(40.dp),
+            ) {
+                Text(
+                    text = if (isAllSelected) "取消全选" else "全选",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+
+            Spacer(Modifier.width(8.dp))
+
+            Box(
+                modifier = Modifier
+                    .height(20.dp)
+                    .width(1.dp)
+                    .background(colorScheme.outlineVariant.copy(alpha = 0.4f)),
+            )
+
+            Spacer(Modifier.width(8.dp))
+
+            Button(
+                onClick = onDeleteSelected,
+                enabled = selectedCount > 0,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colorScheme.error,
+                    contentColor = colorScheme.onError,
+                    disabledContainerColor = colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
+                    disabledContentColor = colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+                ),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                modifier = Modifier.height(40.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_delete),
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (selectedCount <= 0) "删除" else "删除 ($selectedCount)",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
     }
 }
