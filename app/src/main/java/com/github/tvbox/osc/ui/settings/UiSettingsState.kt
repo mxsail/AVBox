@@ -20,6 +20,7 @@ data class UiSettingsConfig(
     val musicAutoOpenPage: Boolean,
     val dohIndex: Int,
     val detailPlayMode: Int,
+    val detailAutoPlay: Boolean,
 )
 
 object UiSettingsState {
@@ -42,6 +43,7 @@ object UiSettingsState {
         musicAutoOpenPage = KV.get(KVKeys.MUSIC_AUTO_OPEN_PAGE, true),
         dohIndex = KV.get(KVKeys.DOH_URL, 0),
         detailPlayMode = KV.get(KVKeys.DETAIL_PLAY_MODE, KVKeys.DETAIL_PLAY_MODE_INLINE),
+        detailAutoPlay = KV.get(KVKeys.DETAIL_AUTO_PLAY, true),
     )
 
     fun reload() {
@@ -123,6 +125,13 @@ object UiSettingsState {
         set(value) {
             KV.put(KVKeys.DETAIL_PLAY_MODE, value)
             current = current.copy(detailPlayMode = value)
+        }
+
+    var detailAutoPlay: Boolean
+        get() = current.detailAutoPlay
+        set(value) {
+            KV.put(KVKeys.DETAIL_AUTO_PLAY, value)
+            current = current.copy(detailAutoPlay = value)
         }
 
     var navFloating: Boolean

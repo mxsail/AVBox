@@ -201,7 +201,7 @@ fun DownloadManagePage(onBack: () -> Unit) {
                             progressMap = progressMap,
                             onToggleExpand = { expandedGroups[group.groupKey] = !expanded },
                             onOpenDetail = {
-                                context.jumpToDetail(group.vodId, group.sourceKey, group.vodName, group.vodPic)
+                                context.jumpToDetail(group.vodId, group.sourceKey, group.vodName, group.vodPic, directInline = true)
                             },
                             onDeleteGroup = {
                                 DownloadTaskManager.deleteVod(group.sourceKey, group.vodId, group.flag)

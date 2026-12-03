@@ -1,9 +1,13 @@
 package com.github.tvbox.osc.ui.page
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,13 +33,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SecondaryScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
@@ -42,6 +45,8 @@ import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,15 +55,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.tvbox.osc.R
 import com.github.tvbox.osc.bean.Movie
@@ -71,9 +82,7 @@ import com.github.tvbox.osc.ui.components.VodCardStyle
 import com.kyant.capsule.ContinuousCapsule
 import kotlinx.coroutines.flow.first
 
-internal val HomeGridTabRowHeight = 52.dp
-
-private val HomeTabIndicatorInset = 16.dp
+internal val HomeGridTabRowHeight = 40.dp
 
 private val HomeTabIndicatorHeight = 3.dp
 
@@ -130,7 +139,6 @@ fun HomeGridLayout(
                 .fillMaxSize()
                 .padding(top = topPadding),
         ) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             HomeSortTabRow(
                 sorts = sorts,
                 selectedId = selectedSortId,
@@ -139,7 +147,6 @@ fun HomeGridLayout(
                 onFilter = { filterOpen = true },
                 startInset = navStart,
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             Crossfade(
                 targetState = selectedSortId,
                 animationSpec = tween(220),
@@ -175,19 +182,6 @@ fun HomeGridLayout(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(HomeGridItemSpacing),
             ) {
-                if (tabSort != null && tabSort.filters.isNotEmpty()) {
-                    item(key = "chips_${tabSort.id}", span = { GridItemSpan(maxLineSpan) }) {
-                        Box(
-                            modifier = Modifier.padding(
-                                top = (HomeGridItemSpacing - HomeGridContentTopPadding).coerceAtLeast(0.dp),
-                            ),
-                        ) {
-                            HomeFilterChipsRow(sort = tabSort) { selection ->
-                                tabPartition?.let { vm.applyFilter(it, selection) }
-                            }
-                        }
-                    }
-                }
                 when (tabPartition?.state) {
                     null -> if (sorts.isEmpty()) {
                         item(key = "no_sort", span = { GridItemSpan(maxLineSpan) }) {
@@ -337,6 +331,44 @@ private fun HomeSortTabRow(
         return
     }
     val selectedIndex = sorts.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    val tabHorizontalPadding = 10.dp
+    val tabPaddingPx = with(density) { tabHorizontalPadding.toPx() }
+    val minIndicatorPx = with(density) { 14.dp.toPx() }
+    val tabBounds = remember(sorts) { mutableStateMapOf<Int, Pair<Float, Float>>() }
+    var viewportWidthPx by remember { mutableIntStateOf(0) }
+
+    val selectedBounds = tabBounds[selectedIndex]
+    val targetLeftPx = selectedBounds?.let { (left, width) ->
+        val indicatorW = (width - tabPaddingPx * 2f).coerceAtLeast(minIndicatorPx)
+        left + (width - indicatorW) / 2f
+    } ?: 0f
+    val targetWidthPx = selectedBounds?.let { (_, width) ->
+        (width - tabPaddingPx * 2f).coerceAtLeast(minIndicatorPx)
+    } ?: 0f
+
+    val animSpec = spring<Float>(dampingRatio = 0.85f, stiffness = 450f)
+    val animatedLeftPx by animateFloatAsState(
+        targetValue = targetLeftPx,
+        animationSpec = animSpec,
+        label = "homeTabIndicatorLeft",
+    )
+    val animatedWidthPx by animateFloatAsState(
+        targetValue = targetWidthPx,
+        animationSpec = animSpec,
+        label = "homeTabIndicatorWidth",
+    )
+
+    LaunchedEffect(selectedIndex, selectedBounds, viewportWidthPx) {
+        val bounds = selectedBounds ?: return@LaunchedEffect
+        if (viewportWidthPx <= 0) return@LaunchedEffect
+        val targetScroll = (bounds.first + bounds.second / 2f - viewportWidthPx / 2f)
+            .roundToInt()
+            .coerceIn(0, scrollState.maxValue)
+        scrollState.animateScrollTo(targetScroll)
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -344,41 +376,56 @@ private fun HomeSortTabRow(
             .padding(start = startInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SecondaryScrollableTabRow(
-            selectedTabIndex = selectedIndex,
+        Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.primary,
-            edgePadding = 16.dp,
-            divider = {},
-            indicator = {
-                Box(
-                    modifier = Modifier
-                        .tabIndicatorOffset(selectedIndex)
-                        .fillMaxWidth()
-                        .padding(horizontal = HomeTabIndicatorInset)
-                        .height(HomeTabIndicatorHeight)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-            },
+                .fillMaxHeight()
+                .onGloballyPositioned { viewportWidthPx = it.size.width }
+                .horizontalScroll(scrollState)
+                .padding(horizontal = 10.dp),
         ) {
-            sorts.forEach { item ->
-                Tab(
-                    selected = item.id == selectedId,
-                    onClick = { onSelect(item.id.orEmpty()) },
-                    text = {
+            Row(
+                modifier = Modifier.fillMaxHeight(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                sorts.forEachIndexed { index, item ->
+                    val selected = index == selectedIndex
+                    val interactionSource = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .onGloballyPositioned { coords ->
+                                tabBounds[index] = coords.positionInParent().x to coords.size.width.toFloat()
+                            }
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                            ) { onSelect(item.id.orEmpty()) }
+                            .padding(horizontal = tabHorizontalPadding),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
                             text = item.name ?: "",
-                            style = MaterialTheme.typography.titleSmall,
+                            fontSize = if (selected) 16.sp else 14.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    },
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    }
+                }
+            }
+            if (selectedBounds != null && animatedWidthPx > 0f) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(bottom = 2.dp)
+                        .offset { IntOffset(animatedLeftPx.roundToInt(), 0) }
+                        .width(with(density) { animatedWidthPx.toDp() })
+                        .height(HomeTabIndicatorHeight)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
                 )
             }
         }

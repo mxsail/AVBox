@@ -135,17 +135,9 @@ internal class LiveChannelSourceLoader(
             if (lastChannelGroupIndex != -1) break
         }
         if (lastChannelGroupIndex == -1) {
-            val cctv1Channel = LiveChannelNavigator.firstChannelByName(
-                vm.channelGroups(), "CCTV1"
-            ) { groupIndex -> host.isNeedInputPassword(groupIndex) }
-            if (cctv1Channel != null) {
-                lastChannelGroupIndex = cctv1Channel[0]
-                lastLiveChannelIndex = cctv1Channel[1]
-            } else {
-                lastChannelGroupIndex = LiveChannelNavigator.firstUnlockedGroupIndex(vm.channelGroups())
-                if (lastChannelGroupIndex == -1) lastChannelGroupIndex = 0
-                lastLiveChannelIndex = 0
-            }
+            lastChannelGroupIndex = LiveChannelNavigator.firstUnlockedGroupIndex(vm.channelGroups())
+            if (lastChannelGroupIndex == -1) lastChannelGroupIndex = 0
+            lastLiveChannelIndex = 0
         }
         if (lastLiveChannelItem != null && preferredSourceIndex >= 0 && lastLiveChannelItem.sourceNum > 0) {
             vm.updateSourceIndex(minOf(preferredSourceIndex, lastLiveChannelItem.sourceNum - 1))

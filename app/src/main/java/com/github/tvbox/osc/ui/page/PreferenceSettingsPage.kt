@@ -173,6 +173,17 @@ fun PreferenceSettingsScreen(onNavigateBack: () -> Unit) {
                         onSelect = { UiSettingsState.detailPlayMode = it },
                     )
                 }
+                if (uiConfig.detailPlayMode == com.github.tvbox.osc.util.KVKeys.DETAIL_PLAY_MODE_INLINE) {
+                    SettingsCard(SettingsCardPosition.MIDDLE) {
+                        SettingsSwitchRow(
+                            title = "进入详情页自动起播",
+                            subtitle = "先展示详情封面，后台解析就绪后自动淡入播放",
+                            leadingIconRes = R.drawable.ic_settings_play,
+                            checked = uiConfig.detailAutoPlay,
+                            onCheckedChange = { UiSettingsState.detailAutoPlay = it },
+                        )
+                    }
+                }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.settings_auto_switch_line),
@@ -343,7 +354,7 @@ fun PreferenceSettingsScreen(onNavigateBack: () -> Unit) {
                         onClick = {
                             try {
                                 SpiderStorageNotice.suppress()
-                                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/XiaochangXu/AVBox")))
+                                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/mxsail/AVBox")))
                             } catch (e: Exception) {
                                 Toast.makeText(ctx, ctx.getString(R.string.toast_no_app_for_link), Toast.LENGTH_SHORT).show()
                             }

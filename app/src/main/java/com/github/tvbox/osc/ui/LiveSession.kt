@@ -365,7 +365,13 @@ internal class LiveSession(
         exitingLivePlay = false
         val takenOverByVod = PlaybackService.peek()?.enterLiveState() ?: false
         rebindLiveControllerIfNeeded()
-        if (takenOverByVod || kernelView?.mediaPlayer == null) {
+        if (currentLiveChannelItem == null && vm.channelGroups().isNotEmpty()) {
+            channelSourceLoader.initLiveChannelList()
+            return
+        }
+        val playState = kernelView?.playState
+        val isPreparingOrPrepared = playState == PlayState.PREPARING || playState == PlayState.PREPARED
+        if (takenOverByVod || (kernelView?.mediaPlayer == null && !isPreparingOrPrepared)) {
             replayCurrentChannelAfterTakeover()
         } else {
             kernelView?.resume()

@@ -439,7 +439,7 @@ private fun MainContent() {
                 backdrop = if (liquidGlassEnabled) liquidBackdrop else null,
                 onOpen = { vod ->
                     homeViewModel.dismissLastViewedTip()
-                    context.jumpToDetail(vod.id, vod.sourceKey, vod.name, vod.pic)
+                    context.jumpToDetail(vod.id, vod.sourceKey, vod.name, vod.pic, directInline = true)
                 },
                 onBounds = { lastViewedTipBounds = it },
                 modifier = Modifier

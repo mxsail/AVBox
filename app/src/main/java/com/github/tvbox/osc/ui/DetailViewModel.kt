@@ -452,8 +452,11 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
             title = bundle.getString("title", "").orEmpty(),
             picture = bundle.getString("picture", "").orEmpty(),
             fromCollect = bundle.getBoolean("collect", false),
+            directInline = bundle.getBoolean("directInline", false),
         )
     }
+
+    private var directInlinePending = false
 
     private fun applyTarget(target: DetailNavStack.Target) {
         cancelInFlightContent()
@@ -461,6 +464,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         sendCommand(PlaybackCommand.StopForContentSwitch)
         sendCommand(PlaybackCommand.SetEpisodeSheetOpen(false))
         fromCollect = target.fromCollect
+        directInlinePending = target.directInline
         vodName = target.title
         vodPicture = target.picture
         loadDetail(target.vodId, target.sourceKey)
@@ -546,6 +550,22 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
             return
         }
         applyPlaybackEntry(entry)
+    }
+
+    internal fun enterInlineFromPreload() {
+        if (UiSettingsState.config.detailPlayMode == KVKeys.DETAIL_PLAY_MODE_INLINE) {
+            _inlinePlaying.value = true
+        }
+    }
+
+    internal fun consumeDirectInlineIfPending(): Boolean {
+        if (!directInlinePending) return false
+        directInlinePending = false
+        val list = vodInfo?.seriesMap?.get(vodInfo?.playFlag)
+        if (list.isNullOrEmpty()) return false
+        _inlinePlaying.value = true
+        _playSignal.value += 1
+        return true
     }
 
     internal fun applyPlaybackEntry(entry: DetailPlaybackEntry, resumable: Boolean = false) {

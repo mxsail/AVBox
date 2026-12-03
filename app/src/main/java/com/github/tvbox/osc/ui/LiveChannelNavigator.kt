@@ -59,7 +59,9 @@ internal object LiveChannelNavigator {
 
     internal fun firstUnlockedGroupIndex(groups: List<LiveChannelGroup>): Int {
         for (group in groups) {
-            if (group.groupPassword.isNullOrEmpty()) return group.groupIndex
+            if (group.groupPassword.isNullOrEmpty() && !group.liveChannels.isNullOrEmpty()) {
+                return group.groupIndex
+            }
         }
         return -1
     }

@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +65,7 @@ import com.github.tvbox.osc.download.DownloadTaskManager
 import com.github.tvbox.osc.ui.components.AVBoxAlertDialog
 import com.github.tvbox.osc.ui.components.AVBoxBottomSheet
 import com.github.tvbox.osc.ui.components.LocalSheetDismiss
+import com.github.tvbox.osc.ui.components.LocalSheetDismissThen
 import com.github.tvbox.osc.ui.theme.filterChipColors
 import com.github.tvbox.osc.util.TmdbImages
 import kotlinx.coroutines.launch
@@ -229,7 +231,7 @@ internal fun DownloadEpisodePickerSheet(
         isScrollable = false,
         modifier = Modifier.fillMaxHeight(EpisodeSheetHeightFraction),
     ) {
-        val dismissAnimated = LocalSheetDismiss.current
+        val dismissThen = LocalSheetDismissThen.current
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
@@ -260,16 +262,24 @@ internal fun DownloadEpisodePickerSheet(
                             pendingEnqueue = tasks
                         } else {
                             DownloadTaskManager.enqueue(tasks)
+                            selectedIndices = emptySet()
                             android.widget.Toast.makeText(
                                 context,
                                 "已加入下载队列 (${tasks.size} 集)",
                                 android.widget.Toast.LENGTH_SHORT,
                             ).show()
-                            dismissAnimated()
                         }
                     },
                 ) {
                     Text(stringResource(R.string.download_start_count, selectedIndices.size))
+                }
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(
+                    onClick = {
+                        dismissThen { DownloadManageActivity.start(context) }
+                    },
+                ) {
+                    Text("下载列表")
                 }
             }
 
@@ -335,12 +345,12 @@ internal fun DownloadEpisodePickerSheet(
                     pendingEnqueue = null
                     DownloadTaskManager.setTempAllowCellular(true)
                     DownloadTaskManager.enqueue(tasksToStart)
+                    selectedIndices = emptySet()
                     android.widget.Toast.makeText(
                         context,
                         "已加入下载队列 (${tasksToStart.size} 集)",
                         android.widget.Toast.LENGTH_SHORT,
                     ).show()
-                    onDismiss()
                 }) {
                     Text(stringResource(R.string.download_cellular_confirm))
                 }

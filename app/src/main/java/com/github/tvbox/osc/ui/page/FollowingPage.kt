@@ -244,6 +244,7 @@ fun FollowingPage(
                                                 cid.isEmpty() || cid == AppGraph.followRepository.currentCid() ->
                                                     context.jumpToDetail(
                                                         follow.vodId, follow.sourceKey, follow.name, follow.pic,
+                                                        directInline = true,
                                                     )
 
                                                 SubscribeList.vodUrls().contains(cid) ->
@@ -255,6 +256,7 @@ fun FollowingPage(
                                                             vodId = follow.vodId,
                                                             name = follow.name,
                                                             pic = follow.pic,
+                                                            directInline = true,
                                                         )
                                                     }
 

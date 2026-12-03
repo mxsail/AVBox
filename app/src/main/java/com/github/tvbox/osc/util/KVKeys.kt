@@ -71,6 +71,7 @@ object KVKeys {
     const val DETAIL_PLAY_MODE = "detail_play_mode"
     const val DETAIL_PLAY_MODE_INLINE = 0
     const val DETAIL_PLAY_MODE_FULLSCREEN = 1
+    const val DETAIL_AUTO_PLAY = "detail_auto_play"
     const val WEBDAV_ENABLED = "webdav_enabled"
     const val WEBDAV_URL = "webdav_url"
     const val WEBDAV_DIR = "webdav_dir"

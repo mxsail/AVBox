@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -51,7 +53,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.github.tvbox.osc.R
+import com.github.tvbox.osc.player.core.PlayState
 import com.github.tvbox.osc.player.state.PlayerUiState
+import com.github.tvbox.osc.util.KVKeys
 import com.github.tvbox.osc.ui.player.CastSheet
 import com.github.tvbox.osc.ui.components.HomeBackdrop
 import com.github.tvbox.osc.ui.components.ImagePalette
@@ -147,10 +151,13 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
         }
     } ?: MaterialTheme.colorScheme
 
+    var preloadTriggered by remember { mutableStateOf(false) }
+
     LaunchedEffect(pageState) {
         if (pageState is DetailViewModel.PageState.Loading) {
             backdropPic = ""
             backdropSeed = null
+            preloadTriggered = false
         }
     }
 
@@ -159,6 +166,24 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
             withFrameNanos { }
             withFrameNanos { }
             activity.preheatWebView()
+            if (vm.consumeDirectInlineIfPending()) return@LaunchedEffect
+            val inlineAutoPlay = UiSettingsState.config.detailPlayMode == KVKeys.DETAIL_PLAY_MODE_INLINE &&
+                UiSettingsState.config.detailAutoPlay
+            if (inlineAutoPlay && !vm.inlinePlaying.value && !vm.fullScreen.value && vm.playSignal.value == 0 && !preloadTriggered) {
+                preloadTriggered = true
+                val c = activity.ensurePlayContainer()
+                activity.playCurrent()
+                while (true) {
+                    if (vm.inlinePlaying.value || vm.fullScreen.value || vm.playSignal.value > 0) break
+                    val state = c.uiState().playState
+                    if (state == PlayState.PLAYING || state == PlayState.PREPARED || state == PlayState.BUFFERED) {
+                        vm.enterInlineFromPreload()
+                        break
+                    }
+                    if (state == PlayState.ERROR || state == PlayState.COMPLETED) break
+                    delay(150)
+                }
+            }
         }
     }
 
@@ -180,7 +205,14 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     }
 
     LaunchedEffect(playSignal) {
-        if (playSignal > 0) activity.playCurrent()
+        if (playSignal > 0) {
+            if (preloadTriggered) {
+                preloadTriggered = false
+                activity.ensurePlaying()
+            } else {
+                activity.playCurrent()
+            }
+        }
     }
 
     var musicWatch by remember { mutableStateOf(false) }
@@ -370,6 +402,11 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                 }
             }
 
+            val inlinePlayerAlpha by animateFloatAsState(
+                targetValue = if (showInlinePlayer || fullBox || inTransition || inPip) 1f else 0f,
+                animationSpec = tween(durationMillis = 280),
+                label = "inlinePlayerAlpha",
+            )
             val playerContainer = container
             if (playerContainer != null) {
                 val playerBoxModifier = when {
@@ -385,6 +422,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                         .statusBarsPadding()
                         .aspectRatio(16f / 9f)
                         .align(Alignment.TopCenter)
+                        .graphicsLayer { alpha = inlinePlayerAlpha }
                     else -> Modifier
                         .fillMaxSize()
                         .offset { IntOffset(slideWidthPx.toInt(), 0) }

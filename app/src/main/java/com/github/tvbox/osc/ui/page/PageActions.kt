@@ -243,6 +243,7 @@ internal suspend fun reopenViaSubscription(
     name: String?,
     pic: String?,
     collect: Boolean = false,
+    directInline: Boolean = false,
 ) {
     Toast.makeText(context, context.getString(R.string.detail_switching_source), Toast.LENGTH_SHORT).show()
     AppBootstrap.switchVodSubscription(cid)
@@ -250,7 +251,7 @@ internal suspend fun reopenViaSubscription(
         AppBootstrap.state.first { it is AppBootstrap.Boot.Ready || it is AppBootstrap.Boot.Error }
     } is AppBootstrap.Boot.Ready
     if (ready && ApiConfig.get().getSource(sourceKey) != null) {
-        context.jumpToDetail(vodId, sourceKey, name, pic, collect)
+        context.jumpToDetail(vodId, sourceKey, name, pic, collect, directInline = directInline)
     } else {
         context.jumpToSearch(name.orEmpty())
     }

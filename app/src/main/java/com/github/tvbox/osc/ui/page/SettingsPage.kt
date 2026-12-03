@@ -151,7 +151,7 @@ fun SettingsPage(
                     onOpenAll = { RecordsActivity.startHistory(context) },
                     onExplore = onNavigateHome,
                     onOpenVod = { vod ->
-                        context.jumpToDetail(vod.id, vod.sourceKey, vod.name, vod.pic)
+                        context.jumpToDetail(vod.id, vod.sourceKey, vod.name, vod.pic, directInline = true)
                     },
                 )
             }
@@ -447,7 +447,6 @@ private fun MineHistoryPoster(
 private data class MineFeatureTile(
     val icon: Int,
     val title: String,
-    val subtitle: String,
     val accentColor: Color,
     val action: () -> Unit,
 )
@@ -459,49 +458,41 @@ private fun MineFeatureTilesCard(context: Context) {
         MineFeatureTile(
             icon = R.drawable.ic_tab_following,
             title = stringResource(R.string.tab_following),
-            subtitle = stringResource(R.string.settings_following_subtitle),
             accentColor = colorScheme.tertiary,
         ) { FollowingActivity.start(context) },
         MineFeatureTile(
             icon = R.drawable.ic_tab_collect,
             title = stringResource(R.string.settings_collect_title),
-            subtitle = stringResource(R.string.settings_collect_subtitle),
             accentColor = colorScheme.secondary,
         ) { RecordsActivity.startCollect(context) },
         MineFeatureTile(
             icon = R.drawable.ic_lucide_download,
             title = stringResource(R.string.download_manage_title),
-            subtitle = stringResource(R.string.settings_download_subtitle),
             accentColor = colorScheme.primary,
         ) { DownloadManageActivity.start(context) },
         MineFeatureTile(
             icon = R.drawable.ic_settings_api,
             title = stringResource(R.string.settings_config_manage),
-            subtitle = stringResource(R.string.settings_config_manage_subtitle),
             accentColor = colorScheme.secondary,
         ) { ConfigManageActivity.start(context) },
         MineFeatureTile(
             icon = R.drawable.ic_settings_theme,
             title = stringResource(R.string.settings_theme),
-            subtitle = stringResource(R.string.settings_theme_subtitle),
             accentColor = colorScheme.tertiary,
         ) { ThemeSettingsActivity.start(context) },
         MineFeatureTile(
             icon = R.drawable.ic_settings_play,
             title = stringResource(R.string.settings_play),
-            subtitle = stringResource(R.string.settings_play_subtitle),
             accentColor = colorScheme.primary,
         ) { PlaySettingsActivity.start(context) },
         MineFeatureTile(
             icon = R.drawable.ic_settings_preference,
             title = stringResource(R.string.settings_preference_title),
-            subtitle = stringResource(R.string.settings_preference_subtitle),
             accentColor = colorScheme.secondary,
         ) { PreferenceSettingsActivity.start(context) },
         MineFeatureTile(
             icon = R.drawable.ic_lucide_server_nas,
             title = stringResource(R.string.settings_backup_restore),
-            subtitle = stringResource(R.string.settings_backup_restore_subtitle),
             accentColor = colorScheme.primary,
         ) { BackupRestoreActivity.start(context) },
     )
@@ -548,22 +539,22 @@ private fun MineFeatureTileItem(tile: MineFeatureTile, modifier: Modifier) {
     val colorScheme = MaterialTheme.colorScheme
     val isDark = AppThemeState.isDark(isSystemInDarkTheme())
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = if (isDark) colorScheme.surfaceContainerHigh.copy(alpha = 0.6f) else colorScheme.surfaceContainerLow,
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable { tile.action() },
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(tile.accentColor.copy(alpha = if (isDark) 0.22f else 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -571,32 +562,21 @@ private fun MineFeatureTileItem(tile: MineFeatureTile, modifier: Modifier) {
                     painter = painterResource(tile.icon),
                     contentDescription = tile.title,
                     tint = if (isDark) tile.accentColor.copy(alpha = 0.9f) else tile.accentColor,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
 
-            Column(
+            Text(
+                text = tile.title,
+                color = colorScheme.onSurface,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 10.dp),
-            ) {
-                Text(
-                    text = tile.title,
-                    color = colorScheme.onSurface,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = tile.subtitle,
-                    color = colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
+            )
         }
     }
 }

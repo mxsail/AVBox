@@ -159,7 +159,7 @@ internal fun HistoryTab(
                                     if (editMode) {
                                         onToggleSelected(itemKey)
                                     } else {
-                                        context.jumpToDetail(item.id, item.sourceKey, item.name, item.pic)
+                                        context.jumpToDetail(item.id, item.sourceKey, item.name, item.pic, directInline = true)
                                     }
                                 },
                                 onLongClick = {
