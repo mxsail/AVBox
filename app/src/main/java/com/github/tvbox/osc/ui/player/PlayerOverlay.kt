@@ -59,7 +59,7 @@ fun PlayerOverlay(
                 sessionProvider = { size, downY ->
                     val sizeW = size.width
                     val sizeH = size.height
-                    if (state.overlayPanelOpen || sizeW <= 0 || sizeH <= 0) {
+                    if (state.inPipMode || state.overlayPanelOpen || sizeW <= 0 || sizeH <= 0) {
                         null
                     } else {
                         gestureSession(sizeW, sizeH, screenWidthPx, downY)
@@ -70,21 +70,23 @@ fun PlayerOverlay(
     ) {
         val iconBox = playerIconBox(maxWidth - playerEdgePadding() * 2)
         PlayerTipLayer(state)
-        PlayerSlideVisibility(
-            visible = state.topLeftVisible || state.topRightVisible,
-            fromTop = true,
-        ) {
-            PlayerTopBar(state, actions)
+        if (!state.inPipMode) {
+            PlayerSlideVisibility(
+                visible = state.topLeftVisible || state.topRightVisible,
+                fromTop = true,
+            ) {
+                PlayerTopBar(state, actions)
+            }
+            PlayerSlideVisibility(
+                visible = state.controlsVisible,
+                fromTop = false,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                PlayerBottomBar(state, actions)
+            }
+            PlayerSlideHint(state)
+            PlayerSeekHint(state)
         }
-        PlayerSlideVisibility(
-            visible = state.controlsVisible,
-            fromTop = false,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
-            PlayerBottomBar(state, actions)
-        }
-        PlayerSlideHint(state)
-        PlayerSeekHint(state)
         PlayerFadeVisibility(
             visible = state.loadingVisible && !state.tipVisible,
             enterMs = PLAYER_OSD_IN_MS,
@@ -93,15 +95,17 @@ fun PlayerOverlay(
             PlayerLoadingLayer(state)
         }
         PlayerNetSpeedCenter(state)
-        PlayerSideButtons(state, actions, iconBox)
-        PlayerFadeVisibility(
-            visible = state.infoOsdVisible,
-            enterMs = PLAYER_OSD_IN_MS,
-            exitMs = PLAYER_OSD_OUT_MS,
-        ) {
-            PlayerInfoOsd(state, actions, maxWidth)
+        if (!state.inPipMode) {
+            PlayerSideButtons(state, actions, iconBox)
+            PlayerFadeVisibility(
+                visible = state.infoOsdVisible,
+                enterMs = PLAYER_OSD_IN_MS,
+                exitMs = PLAYER_OSD_OUT_MS,
+            ) {
+                PlayerInfoOsd(state, actions, maxWidth)
+            }
+            PlayerSpeedBoostHint(state)
         }
-        PlayerSpeedBoostHint(state)
 
         state.selectDialog?.let { dialogState ->
             PlayerSelectDialog(

@@ -97,6 +97,8 @@ class PlayerUiState {
         private set
     var isPortrait: Boolean by mutableStateOf(true)
         private set
+    var inPipMode: Boolean by mutableStateOf(false)
+        private set
     var playerType: Int by mutableStateOf(2)
         private set
     var liveButtonsVisible: Boolean by mutableStateOf(true)
@@ -221,6 +223,18 @@ class PlayerUiState {
         subtitleSearchSheet = null
         castSheet = null
         episodeSheetOpen = false
+    }
+
+    fun updateInPipMode(value: Boolean) {
+        inPipMode = value
+        if (value) {
+            controlsVisible = false
+            topLeftVisible = false
+            topRightVisible = false
+            lockState = LockVisibility.GONE
+            infoOsdVisible = false
+            clearOverlays()
+        }
     }
 
     val overlayPanelOpen: Boolean

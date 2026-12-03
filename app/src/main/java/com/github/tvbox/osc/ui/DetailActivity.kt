@@ -503,8 +503,8 @@ class DetailActivity : BaseActivity(), PageHost {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         _inPipMode.value = isInPictureInPictureMode
         val container = playContainer ?: return
+        container.uiState().updateInPipMode(isInPictureInPictureMode)
         if (isInPictureInPictureMode) {
-            container.uiState().clearOverlays()
             container.setPreviewMode(false)
         } else {
             container.setPreviewMode(!vm.fullScreen.value)
@@ -581,11 +581,12 @@ class DetailActivity : BaseActivity(), PageHost {
         if (!supportsPip() || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val container = playContainer ?: return
         vm.dismissEpisodeSheet()
-        container.uiState().clearOverlays()
+        container.uiState().updateInPipMode(true)
         container.setPreviewMode(false)
         try {
             enterPictureInPictureMode(buildPipParams())
         } catch (th: Throwable) {
+            container.uiState().updateInPipMode(false)
             AppLog.e("DetailActivity", th)
         }
     }
