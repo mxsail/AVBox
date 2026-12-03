@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
@@ -86,6 +87,7 @@ import com.github.tvbox.osc.bean.MovieSort
 import com.github.tvbox.osc.net.SiteSearch
 import com.github.tvbox.osc.ui.ConfigManageActivity
 import com.github.tvbox.osc.ui.PartitionListActivity
+import com.github.tvbox.osc.ui.RecordsActivity
 import com.github.tvbox.osc.ui.SearchActivity
 import com.github.tvbox.osc.ui.components.AVBoxBottomSheet
 import com.github.tvbox.osc.ui.components.AVBoxOptionMenuAction
@@ -132,6 +134,7 @@ private val HomeCapsuleArrowInset = 5.dp
 fun HomePage(
     vm: HomeViewModel,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    showTopSearch: Boolean = true,
     onOpenSearch: (() -> Unit)? = null,
 ) {
     val navStart = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
@@ -270,13 +273,17 @@ fun HomePage(
                     modifier = Modifier
                         .size(40.dp)
                         .clickable {
-                            onOpenSearch?.invoke() ?: context.startActivity(Intent(context, SearchActivity::class.java))
+                            if (showTopSearch) {
+                                onOpenSearch?.invoke() ?: context.startActivity(Intent(context, SearchActivity::class.java))
+                            } else {
+                                RecordsActivity.startHistory(context)
+                            }
                         },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Search,
-                        contentDescription = stringResource(R.string.common_search),
+                        imageVector = if (showTopSearch) Icons.Filled.Search else Icons.Filled.History,
+                        contentDescription = stringResource(if (showTopSearch) R.string.common_search else R.string.settings_watch_history),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }

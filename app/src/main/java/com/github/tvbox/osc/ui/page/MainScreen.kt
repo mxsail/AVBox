@@ -12,10 +12,10 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.github.tvbox.osc.ui.SearchScreen
@@ -58,6 +58,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -349,6 +350,7 @@ private fun MainContent() {
                                 AppTab.HOME -> HomePage(
                                     vm = homeViewModel,
                                     contentPadding = pageContentPadding,
+                                    showTopSearch = railMode || (!materialFloating && !liquidGlassEnabled),
                                     onOpenSearch = { homeSearchOpen = true },
                                 )
                                 AppTab.LIVE -> LiveTabPage(
@@ -377,6 +379,9 @@ private fun MainContent() {
                     navInsetBottom = navInsetBottom,
                     backdrop = liquidBackdrop,
                     pageScrollFraction = scrollFraction,
+                    showActionButton = true,
+                    onActionClick = { homeSearchOpen = true },
+                    actionContentDescription = stringResource(R.string.common_search),
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -443,8 +448,16 @@ private fun MainContent() {
             )
             AnimatedVisibility(
                 visible = homeSearchOpen,
-                enter = fadeIn(tween(200)) + expandHorizontally(expandFrom = Alignment.End, animationSpec = tween(220)),
-                exit = fadeOut(tween(160)) + shrinkHorizontally(shrinkTowards = Alignment.End, animationSpec = tween(180)),
+                enter = fadeIn(tween(220)) + scaleIn(
+                    initialScale = 0.92f,
+                    transformOrigin = TransformOrigin(0.88f, 0.94f),
+                    animationSpec = tween(240),
+                ),
+                exit = fadeOut(tween(180)) + scaleOut(
+                    targetScale = 0.92f,
+                    transformOrigin = TransformOrigin(0.88f, 0.94f),
+                    animationSpec = tween(180),
+                ),
             ) {
                 SearchScreen(
                     onClose = { homeSearchOpen = false },

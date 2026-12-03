@@ -2,12 +2,20 @@ package com.github.tvbox.osc.ui.navbar
 
 import android.content.res.Configuration
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,8 +38,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -127,7 +138,7 @@ object LiquidBarSpec {
     const val ContentHeightDp: Int = HeightDp - InsetDp * 2
     const val PressedHeightDp: Int = 57
     const val HorizontalMarginDp: Int = 24
-    const val FloatingMaxWidthDp: Int = 264
+    const val FloatingMaxWidthDp: Int = 224
     const val OccupiedHeightDp: Int = HeightDp + TopInsetDp
     const val FloatingTotalHeightDp: Int = HeightDp + TopInsetDp + FloatingBottomMarginDp
     const val IconTextGapDp: Int = 0
@@ -988,6 +999,9 @@ fun LiquidBottomBar(
     navInsetBottom: Dp = 0.dp,
     backdrop: Backdrop = emptyBackdrop(),
     pageScrollFraction: Float? = null,
+    showActionButton: Boolean = false,
+    onActionClick: (() -> Unit)? = null,
+    actionContentDescription: String? = null,
 ) {
     if (tabs.isEmpty()) return
     val configuration = LocalConfiguration.current
@@ -995,76 +1009,228 @@ fun LiquidBottomBar(
     val effectiveFloating = floating || isLandscape
     val effectiveLiquid = isLiquid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    Box(
-        modifier = modifier
-            .then(
-                if (effectiveFloating) {
-                    Modifier
-                        .padding(horizontal = LiquidBarSpec.HorizontalMarginDp.dp)
-                        .widthIn(max = LiquidBarSpec.FloatingMaxWidthDp.dp)
-                } else {
-                    Modifier.fillMaxWidth()
-                },
-            )
-            .padding(
-                top = if (effectiveFloating) LiquidBarSpec.TopInsetDp.dp else 0.dp,
-                bottom = if (effectiveFloating) (navInsetBottom + LiquidBarSpec.FloatingBottomMarginDp.dp) else 0.dp,
-            )
-            .graphicsLayer { clip = false },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (effectiveLiquid) {
-            LiquidBottomTabs(
-                selectedTabIndex = { selectedIndex },
-                onTabSelected = onTabSelected,
-                backdrop = backdrop,
-                tabsCount = tabs.size,
-                modifier = Modifier.fillMaxWidth(),
-                floating = effectiveFloating,
-                navInsetBottom = if (effectiveFloating) 0.dp else navInsetBottom,
-                pageScrollFraction = pageScrollFraction,
-                isLiquid = true,
+    if (effectiveFloating) {
+        Row(
+            modifier = modifier
+                .padding(horizontal = LiquidBarSpec.HorizontalMarginDp.dp)
+                .padding(
+                    top = LiquidBarSpec.TopInsetDp.dp,
+                    bottom = navInsetBottom + LiquidBarSpec.FloatingBottomMarginDp.dp,
+                )
+                .graphicsLayer { clip = false },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .widthIn(max = LiquidBarSpec.FloatingMaxWidthDp.dp)
+                    .graphicsLayer { clip = false },
+                contentAlignment = Alignment.Center,
             ) {
-                tabs.forEachIndexed { index, item ->
-                    LiquidBottomTab(onClick = { onTabSelected(index) }) {
-                        Icon(
-                            painter = painterResource(item.iconRes),
-                            contentDescription = item.title,
-                            tint = LocalContentColor.current,
-                            modifier = Modifier.size((if (showLabels) LiquidBarSpec.IconSizeDp else LiquidBarSpec.IconOnlySizeDp).dp),
-                        )
-                        if (showLabels) {
-                            Text(
-                                text = item.title,
-                                fontSize = LiquidBarSpec.LabelFontSizeSp.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = LocalContentColor.current,
-                                maxLines = 1,
-                                style = TextStyle(
-                                    platformStyle = PlatformTextStyle(
-                                        includeFontPadding = false,
-                                    ),
-                                    lineHeight = LiquidBarSpec.LabelLineHeightSp.sp,
-                                    lineHeightStyle = LineHeightStyle(
-                                        alignment = LineHeightStyle.Alignment.Center,
-                                        trim = LineHeightStyle.Trim.Both,
-                                    ),
-                                ),
-                            )
-                        }
-                    }
+                LiquidBottomBarContent(
+                    tabs = tabs,
+                    selectedIndex = selectedIndex,
+                    onTabSelected = onTabSelected,
+                    floating = true,
+                    showLabels = showLabels,
+                    effectiveLiquid = effectiveLiquid,
+                    navInsetBottom = 0.dp,
+                    backdrop = backdrop,
+                    pageScrollFraction = pageScrollFraction,
+                )
+            }
+            AnimatedVisibility(
+                visible = showActionButton && onActionClick != null,
+                enter = fadeIn(tween(180)) +
+                    expandHorizontally(
+                        expandFrom = Alignment.Start,
+                        clip = false,
+                        animationSpec = spring(0.85f, 420f),
+                    ) +
+                    scaleIn(initialScale = 0.72f, animationSpec = spring(0.75f, 450f)),
+                exit = fadeOut(tween(140)) +
+                    shrinkHorizontally(
+                        shrinkTowards = Alignment.Start,
+                        clip = false,
+                        animationSpec = tween(160),
+                    ) +
+                    scaleOut(targetScale = 0.72f, animationSpec = tween(140)),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(10.dp))
+                    FloatingSearchActionButton(
+                        isLiquid = effectiveLiquid,
+                        backdrop = backdrop,
+                        contentDescription = actionContentDescription,
+                        onClick = { onActionClick?.invoke() },
+                    )
                 }
             }
-        } else {
-            MaterialExpressiveBottomTabs(
+        }
+    } else {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .graphicsLayer { clip = false },
+            contentAlignment = Alignment.Center,
+        ) {
+            LiquidBottomBarContent(
                 tabs = tabs,
                 selectedIndex = selectedIndex,
                 onTabSelected = onTabSelected,
-                modifier = Modifier.fillMaxWidth(),
-                floating = effectiveFloating,
-                navInsetBottom = if (effectiveFloating) 0.dp else navInsetBottom,
-                pageScrollFraction = pageScrollFraction,
+                floating = false,
                 showLabels = showLabels,
+                effectiveLiquid = effectiveLiquid,
+                navInsetBottom = navInsetBottom,
+                backdrop = backdrop,
+                pageScrollFraction = pageScrollFraction,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiquidBottomBarContent(
+    tabs: List<BottomBarTabItem>,
+    selectedIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    floating: Boolean,
+    showLabels: Boolean,
+    effectiveLiquid: Boolean,
+    navInsetBottom: Dp,
+    backdrop: Backdrop,
+    pageScrollFraction: Float?,
+) {
+    if (effectiveLiquid) {
+        LiquidBottomTabs(
+            selectedTabIndex = { selectedIndex },
+            onTabSelected = onTabSelected,
+            backdrop = backdrop,
+            tabsCount = tabs.size,
+            modifier = Modifier.fillMaxWidth(),
+            floating = floating,
+            navInsetBottom = navInsetBottom,
+            pageScrollFraction = pageScrollFraction,
+            isLiquid = true,
+        ) {
+            tabs.forEachIndexed { index, item ->
+                LiquidBottomTab(onClick = { onTabSelected(index) }) {
+                    Icon(
+                        painter = painterResource(item.iconRes),
+                        contentDescription = item.title,
+                        tint = LocalContentColor.current,
+                        modifier = Modifier.size((if (showLabels) LiquidBarSpec.IconSizeDp else LiquidBarSpec.IconOnlySizeDp).dp),
+                    )
+                    if (showLabels) {
+                        Text(
+                            text = item.title,
+                            fontSize = LiquidBarSpec.LabelFontSizeSp.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = LocalContentColor.current,
+                            maxLines = 1,
+                            style = TextStyle(
+                                platformStyle = PlatformTextStyle(
+                                    includeFontPadding = false,
+                                ),
+                                lineHeight = LiquidBarSpec.LabelLineHeightSp.sp,
+                                lineHeightStyle = LineHeightStyle(
+                                    alignment = LineHeightStyle.Alignment.Center,
+                                    trim = LineHeightStyle.Trim.Both,
+                                ),
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+        MaterialExpressiveBottomTabs(
+            tabs = tabs,
+            selectedIndex = selectedIndex,
+            onTabSelected = onTabSelected,
+            modifier = Modifier.fillMaxWidth(),
+            floating = floating,
+            navInsetBottom = navInsetBottom,
+            pageScrollFraction = pageScrollFraction,
+            showLabels = showLabels,
+        )
+    }
+}
+
+@Composable
+private fun FloatingSearchActionButton(
+    isLiquid: Boolean,
+    backdrop: Backdrop,
+    contentDescription: String?,
+    onClick: () -> Unit,
+) {
+    val isLightTheme = !AppThemeState.isDark(isSystemInDarkTheme())
+    val buttonSize = LiquidBarSpec.HeightDp.dp
+    if (isLiquid) {
+        val density = LocalDensity.current
+        val glassConfig = LiquidGlassState.config
+        val blurRadiusPx = with(density) { glassConfig.blurDp.dp.toPx() }
+        val refractionHeightPx = with(density) { glassConfig.distortionDp.coerceAtLeast(10f).dp.toPx() }
+        val refractionAmountPx = with(density) { (glassConfig.distortionDp * 0.7f).coerceAtLeast(8f).dp.toPx() }
+        val containerColor = if (isLightTheme) Color(0x66FAFAFA) else Color(0x66121212)
+        val iconTint = if (isLightTheme) Color.Black else Color.White
+        Box(
+            modifier = Modifier
+                .size(buttonSize)
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { Capsule },
+                    effects = {
+                        vibrancy()
+                        blur(blurRadiusPx)
+                        lens(
+                            refractionHeight = refractionHeightPx,
+                            refractionAmount = refractionAmountPx,
+                            depthEffect = true,
+                            chromaticAberration = glassConfig.dispersion,
+                        )
+                    },
+                    onDrawSurface = { drawRect(containerColor) },
+                )
+                .clip(Capsule)
+                .clickable(role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Search,
+                contentDescription = contentDescription,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    } else {
+        val colorScheme = MaterialTheme.colorScheme
+        val interactionSource = remember { MutableInteractionSource() }
+        Box(
+            modifier = Modifier
+                .size(buttonSize)
+                .shadow(
+                    elevation = 3.dp,
+                    shape = Capsule,
+                    spotColor = colorScheme.outline.copy(alpha = 0.2f),
+                    ambientColor = colorScheme.outline.copy(alpha = 0.1f),
+                )
+                .background(colorScheme.surfaceContainerHigh, Capsule)
+                .clip(Capsule)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(bounded = true),
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Search,
+                contentDescription = contentDescription,
+                tint = colorScheme.onSurface,
+                modifier = Modifier.size(22.dp),
             )
         }
     }
