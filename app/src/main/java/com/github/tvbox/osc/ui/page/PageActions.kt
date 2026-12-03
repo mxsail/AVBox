@@ -1,17 +1,21 @@
 package com.github.tvbox.osc.ui.page
 
 import android.content.Context
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -27,6 +31,8 @@ import com.github.tvbox.osc.ui.components.AVBoxAlertDialog
 import com.github.tvbox.osc.ui.components.LocalSheetDismiss
 import com.github.tvbox.osc.ui.components.LocalSheetDismissThen
 import com.github.tvbox.osc.ui.components.glassTopBarSurface
+import com.github.tvbox.osc.ui.components.pressScale
+import com.github.tvbox.osc.ui.theme.LiquidGlassState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -60,20 +66,42 @@ internal fun ManageActionIcon(
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
-    Box(
-        modifier = Modifier
-            .alpha(if (enabled) 1f else 0.4f)
-            .size(40.dp)
-            .glassTopBarSurface(CircleShape, MaterialTheme.colorScheme.surfaceBright)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(22.dp),
-        )
+    val glassEnabled = LiquidGlassState.config.controlsEnabled &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    if (!glassEnabled) {
+        val interactionSource = remember { MutableInteractionSource() }
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+            interactionSource = interactionSource,
+            modifier = Modifier
+                .alpha(if (enabled) 1f else 0.4f)
+                .size(40.dp)
+                .pressScale(interactionSource, pressedScale = 0.88f),
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .alpha(if (enabled) 1f else 0.4f)
+                .size(40.dp)
+                .glassTopBarSurface(CircleShape, MaterialTheme.colorScheme.surfaceBright)
+                .clickable(enabled = enabled, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(22.dp),
+            )
+        }
     }
 }
 

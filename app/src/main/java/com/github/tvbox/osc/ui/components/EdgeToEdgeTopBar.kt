@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -172,18 +174,38 @@ fun TopBarActionBox(
     tint: Color = MaterialTheme.colorScheme.onSurface,
     fallbackColor: Color = MaterialTheme.colorScheme.surfaceBright,
 ) {
-    Box(
-        modifier = modifier
-            .size(40.dp)
-            .glassTopBarSurface(CircleShape, fallbackColor)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(22.dp),
-        )
+    val glassEnabled = LiquidGlassState.config.controlsEnabled &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    if (!glassEnabled && fallbackColor == MaterialTheme.colorScheme.surfaceBright) {
+        val interactionSource = remember { MutableInteractionSource() }
+        IconButton(
+            onClick = onClick,
+            interactionSource = interactionSource,
+            modifier = modifier
+                .size(40.dp)
+                .pressScale(interactionSource, pressedScale = 0.88f),
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    } else {
+        Box(
+            modifier = modifier
+                .size(40.dp)
+                .glassTopBarSurface(CircleShape, fallbackColor)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(22.dp),
+            )
+        }
     }
 }
