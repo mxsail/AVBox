@@ -193,41 +193,12 @@ fun RecordsPage(
                             contentDescription = stringResource(R.string.common_done),
                             onClick = { exitEdit() },
                         )
+                    } else if (canEdit) {
                         ManageActionIcon(
-                            iconRes = R.drawable.ic_delete,
-                            contentDescription = stringResource(R.string.common_delete_selected),
-                            enabled = selectedCount > 0,
+                            iconRes = R.drawable.ic_edit,
+                            contentDescription = stringResource(R.string.common_edit),
                             onClick = {
-                                dialog = if (isHistory) {
-                                    RecordsDialog.DeleteSelectedHistory
-                                } else {
-                                    RecordsDialog.DeleteSelectedCollect
-                                }
-                            },
-                        )
-                    } else {
-                        if (canEdit) {
-                            ManageActionIcon(
-                                iconRes = R.drawable.ic_edit,
-                                contentDescription = stringResource(R.string.common_edit),
-                                onClick = {
-                                    if (isHistory) historyVm.enterEdit() else collectVm.enterEdit()
-                                },
-                            )
-                        }
-                        ManageActionIcon(
-                            iconRes = R.drawable.ic_delete,
-                            contentDescription = if (isHistory) {
-                                stringResource(R.string.history_clear)
-                            } else {
-                                stringResource(R.string.collect_clear)
-                            },
-                            onClick = {
-                                dialog = if (isHistory) {
-                                    RecordsDialog.ClearHistory
-                                } else {
-                                    RecordsDialog.ClearCollect
-                                }
+                                if (isHistory) historyVm.enterEdit() else collectVm.enterEdit()
                             },
                         )
                     }
@@ -328,7 +299,7 @@ fun RecordsPage(
                     .navigationBarsPadding()
                     .padding(bottom = navBottom + 16.dp, start = 16.dp + navStart, end = 16.dp),
             ) {
-                RecordsFloatingToolbar(
+                FloatingSelectionToolbar(
                     isAllSelected = isAllSelected,
                     selectedCount = selectedCount,
                     onToggleSelectAll = {
@@ -410,93 +381,5 @@ fun RecordsPage(
             onConfirm = { collectVm.deleteSelected(listOf(current.item)) },
             onDismiss = { dialog = null },
         )
-    }
-}
-
-@Composable
-private fun RecordsFloatingToolbar(
-    isAllSelected: Boolean,
-    selectedCount: Int,
-    onToggleSelectAll: () -> Unit,
-    onDeleteSelected: () -> Unit,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        shape = CircleShape,
-        color = colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-        tonalElevation = 6.dp,
-        shadowElevation = 10.dp,
-        border = BorderStroke(
-            width = 1.dp,
-            color = colorScheme.outlineVariant.copy(alpha = 0.35f),
-        ),
-        modifier = Modifier
-            .wrapContentWidth()
-            .height(56.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-        ) {
-            FilledTonalButton(
-                onClick = onToggleSelectAll,
-                shape = CircleShape,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = if (isAllSelected) colorScheme.secondaryContainer else colorScheme.surfaceContainerHighest,
-                    contentColor = if (isAllSelected) colorScheme.onSecondaryContainer else colorScheme.onSurface,
-                ),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                modifier = Modifier.height(40.dp),
-            ) {
-                Text(
-                    text = if (isAllSelected) "取消全选" else "全选",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
-            Spacer(Modifier.width(8.dp))
-
-            Box(
-                modifier = Modifier
-                    .height(20.dp)
-                    .width(1.dp)
-                    .background(colorScheme.outlineVariant.copy(alpha = 0.4f)),
-            )
-
-            Spacer(Modifier.width(8.dp))
-
-            Button(
-                onClick = onDeleteSelected,
-                enabled = selectedCount > 0,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colorScheme.error,
-                    contentColor = colorScheme.onError,
-                    disabledContainerColor = colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
-                    disabledContentColor = colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
-                ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
-                modifier = Modifier.height(40.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_delete),
-                        contentDescription = null,
-                        modifier = Modifier.size(17.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = if (selectedCount <= 0) "删除" else "删除 ($selectedCount)",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-        }
     }
 }

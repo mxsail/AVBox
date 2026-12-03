@@ -120,17 +120,21 @@ import kotlin.math.sign
 private val Capsule: Shape = RoundedCornerShape(percent = 50)
 
 object LiquidBarSpec {
-    const val HeightDp: Int = 56
-    const val InsetDp: Int = 4
+    const val HeightDp: Int = 52
+    const val InsetDp: Int = 3
     const val TopInsetDp: Int = 6
-    const val FloatingBottomMarginDp: Int = 16
+    const val FloatingBottomMarginDp: Int = 12
     const val ContentHeightDp: Int = HeightDp - InsetDp * 2
-    const val PressedHeightDp: Int = 61
+    const val PressedHeightDp: Int = 57
     const val HorizontalMarginDp: Int = 24
-    const val FloatingMaxWidthDp: Int = 280
+    const val FloatingMaxWidthDp: Int = 264
     const val OccupiedHeightDp: Int = HeightDp + TopInsetDp
     const val FloatingTotalHeightDp: Int = HeightDp + TopInsetDp + FloatingBottomMarginDp
-    const val IconTextGapDp: Int = 2
+    const val IconTextGapDp: Int = 0
+    const val IconSizeDp: Int = 22
+    const val IconOnlySizeDp: Int = 24
+    const val LabelFontSizeSp: Float = 10.5f
+    const val LabelLineHeightSp: Float = 12f
 }
 
 data class BottomBarTabItem(
@@ -885,6 +889,10 @@ fun MaterialExpressiveBottomTabs(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .then(
+                            if (floating) Modifier.clip(Capsule)
+                            else Modifier,
+                        )
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
@@ -892,44 +900,61 @@ fun MaterialExpressiveBottomTabs(
                             onClick = { onTabSelected(index) },
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = if (effectiveShowLabels) Arrangement.Top else Arrangement.Center,
+                    verticalArrangement = if (floating) {
+                        Arrangement.spacedBy(LiquidBarSpec.IconTextGapDp.dp, Alignment.CenterVertically)
+                    } else if (effectiveShowLabels) {
+                        Arrangement.Top
+                    } else {
+                        Arrangement.Center
+                    },
                 ) {
-                    if (effectiveShowLabels) {
-                        Spacer(Modifier.height(4.dp))
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(
-                                width = if (floating) tabWidthDp else 56.dp,
-                                height = if (floating) LiquidBarSpec.ContentHeightDp.dp else 32.dp,
-                            )
-                            .clip(Capsule)
-                            .then(
-                                if (floating) Modifier
-                                else Modifier.indication(
-                                    interactionSource = interactionSource,
-                                    indication = ripple(bounded = true),
-                                )
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                    val iconSize = (if (effectiveShowLabels) LiquidBarSpec.IconSizeDp else LiquidBarSpec.IconOnlySizeDp).dp
+                    if (floating) {
                         Icon(
                             painter = painterResource(item.iconRes),
                             contentDescription = item.title,
                             tint = iconTint,
                             modifier = Modifier
-                                .size(if (effectiveShowLabels) 20.dp else 24.dp)
+                                .size(iconSize)
                                 .graphicsLayer {
                                     scaleX = iconScale
                                     scaleY = iconScale
                                 },
                         )
+                    } else {
+                        if (effectiveShowLabels) {
+                            Spacer(Modifier.height(4.dp))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(width = 56.dp, height = 32.dp)
+                                .clip(Capsule)
+                                .indication(
+                                    interactionSource = interactionSource,
+                                    indication = ripple(bounded = true),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                painter = painterResource(item.iconRes),
+                                contentDescription = item.title,
+                                tint = iconTint,
+                                modifier = Modifier
+                                    .size(iconSize)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    },
+                            )
+                        }
                     }
                     if (effectiveShowLabels) {
-                        Spacer(Modifier.height(2.dp))
+                        if (!floating) {
+                            Spacer(Modifier.height(2.dp))
+                        }
                         Text(
                             text = item.title,
-                            fontSize = 11.sp,
+                            fontSize = LiquidBarSpec.LabelFontSizeSp.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             color = labelColor,
                             maxLines = 1,
@@ -937,7 +962,7 @@ fun MaterialExpressiveBottomTabs(
                                 platformStyle = PlatformTextStyle(
                                     includeFontPadding = false,
                                 ),
-                                lineHeight = 13.sp,
+                                lineHeight = LiquidBarSpec.LabelLineHeightSp.sp,
                                 lineHeightStyle = LineHeightStyle(
                                     alignment = LineHeightStyle.Alignment.Center,
                                     trim = LineHeightStyle.Trim.Both,
@@ -1006,12 +1031,12 @@ fun LiquidBottomBar(
                             painter = painterResource(item.iconRes),
                             contentDescription = item.title,
                             tint = LocalContentColor.current,
-                            modifier = Modifier.size(if (showLabels) 20.dp else 24.dp),
+                            modifier = Modifier.size((if (showLabels) LiquidBarSpec.IconSizeDp else LiquidBarSpec.IconOnlySizeDp).dp),
                         )
                         if (showLabels) {
                             Text(
                                 text = item.title,
-                                fontSize = 11.sp,
+                                fontSize = LiquidBarSpec.LabelFontSizeSp.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = LocalContentColor.current,
                                 maxLines = 1,
@@ -1019,7 +1044,7 @@ fun LiquidBottomBar(
                                     platformStyle = PlatformTextStyle(
                                         includeFontPadding = false,
                                     ),
-                                    lineHeight = 13.sp,
+                                    lineHeight = LiquidBarSpec.LabelLineHeightSp.sp,
                                     lineHeightStyle = LineHeightStyle(
                                         alignment = LineHeightStyle.Alignment.Center,
                                         trim = LineHeightStyle.Trim.Both,

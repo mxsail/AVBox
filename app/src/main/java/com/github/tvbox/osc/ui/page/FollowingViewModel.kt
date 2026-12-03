@@ -152,6 +152,14 @@ internal class FollowingViewModel(
         _selected.value = if (id in _selected.value) _selected.value - id else _selected.value + id
     }
 
+    fun selectAll(ids: Set<Int>) {
+        _selected.value = ids
+    }
+
+    fun clearSelection() {
+        _selected.value = emptySet()
+    }
+
     fun pruneSelection(ids: Set<Int>) {
         val pruned = _selected.value.intersect(ids)
         if (pruned.size != _selected.value.size) _selected.value = pruned

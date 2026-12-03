@@ -4,11 +4,15 @@ package com.github.tvbox.osc.ui.page
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -38,7 +43,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -69,6 +76,7 @@ fun FollowingPage(
 ) {
     val vm: FollowingViewModel = viewModel()
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val navStart = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
     val navBottom = contentPadding.calculateBottomPadding()
 
@@ -126,12 +134,6 @@ fun FollowingPage(
                             contentDescription = stringResource(R.string.common_done),
                             onClick = { vm.exitEdit() },
                         )
-                        ManageActionIcon(
-                            iconRes = R.drawable.ic_delete,
-                            contentDescription = stringResource(R.string.common_delete_selected),
-                            enabled = selected.isNotEmpty(),
-                            onClick = { deleteDialog = true },
-                        )
                     } else if (items.isNotEmpty()) {
                         ManageActionIcon(
                             iconRes = R.drawable.ic_edit,
@@ -143,7 +145,8 @@ fun FollowingPage(
             }
         },
     ) { topPad, _ ->
-        Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
             if (items.isNotEmpty()) {
                 WeekdayFilterBar(
                     topPad = topPad,
@@ -260,7 +263,12 @@ fun FollowingPage(
                                         }
                                     },
                                     onLongClick = {
-                                        if (editMode) vm.toggleSelected(follow.id) else vm.enterEdit(follow.id)
+                                        if (editMode) {
+                                            vm.toggleSelected(follow.id)
+                                        } else {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            vm.enterEdit(follow.id)
+                                        }
                                     },
                                     onWatchedChange = { vm.setWatched(follow.id, it) },
                                 )
@@ -268,6 +276,38 @@ fun FollowingPage(
                         }
                     }
                 }
+            }
+        }
+            val visibleIds = remember(visible) { visible.map { it.follow.id }.toSet() }
+            val isAllSelected = visibleIds.isNotEmpty() && selected.containsAll(visibleIds)
+            val selectedVisibleCount = selected.count { it in visibleIds }
+            AnimatedVisibility(
+                visible = editMode && visible.isNotEmpty(),
+                enter = slideInVertically(
+                    initialOffsetY = { it },
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                ) + fadeIn() + scaleIn(initialScale = 0.85f),
+                exit = slideOutVertically(
+                    targetOffsetY = { it },
+                    animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                ) + fadeOut() + scaleOut(targetScale = 0.85f),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = navBottom + 16.dp, start = 16.dp + navStart, end = 16.dp),
+            ) {
+                FloatingSelectionToolbar(
+                    isAllSelected = isAllSelected,
+                    selectedCount = selectedVisibleCount,
+                    onToggleSelectAll = {
+                        if (isAllSelected) vm.clearSelection()
+                        else vm.selectAll(visibleIds)
+                    },
+                    onDeleteSelected = { deleteDialog = true },
+                )
             }
         }
     }

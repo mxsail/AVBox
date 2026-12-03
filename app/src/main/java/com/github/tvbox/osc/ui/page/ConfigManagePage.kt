@@ -3,18 +3,23 @@ package com.github.tvbox.osc.ui.page
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +29,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -81,6 +88,7 @@ import com.github.tvbox.osc.ui.components.SettingsSwitch
 import com.github.tvbox.osc.ui.components.SettingsSwitchRow
 import com.github.tvbox.osc.ui.components.TopBarActionBox
 import com.github.tvbox.osc.ui.components.glassSurface
+import com.github.tvbox.osc.ui.components.pressScale
 import com.github.tvbox.osc.ui.theme.cardContainer
 import com.github.tvbox.osc.util.HistoryHelper
 
@@ -181,20 +189,9 @@ fun ConfigManageScreen(onNavigateBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ManageActionIcon(
-                            iconRes = R.drawable.ic_edit,
-                            contentDescription = stringResource(R.string.common_edit),
-                            enabled = selected.size == 1,
-                            onClick = { vm.openEdit(selected.firstOrNull()?.let { parseSubscribe(it) }) },
-                        )
-                        ManageActionIcon(
-                            iconRes = R.drawable.ic_delete,
-                            contentDescription = stringResource(R.string.common_delete),
-                            enabled = selected.isNotEmpty(),
-                            onClick = {
-                                vm.deleteSelected(
-                                    if (isVod) SubscribeMode.Vod else SubscribeMode.Live,
-                                )
-                            },
+                            iconRes = R.drawable.ic_check,
+                            contentDescription = stringResource(R.string.common_done),
+                            onClick = { vm.exitManageMode() },
                         )
                     }
                 } else {
@@ -202,22 +199,18 @@ fun ConfigManageScreen(onNavigateBack: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (!isTmdb) {
-                            if (canSwitchRepo) {
-                                TopBarActionBox(
-                                    iconRes = R.drawable.ic_switch_repo,
-                                    contentDescription = stringResource(R.string.config_switch_repo),
-                                    onClick = { repoSheetOpen = true },
-                                )
-                            }
+                        if (!isTmdb && canSwitchRepo) {
                             TopBarActionBox(
-                                iconRes = R.drawable.ic_subscribe_add,
-                                contentDescription = if (isVod) {
-                                    stringResource(R.string.config_add_subscribe)
-                                } else {
-                                    stringResource(R.string.config_add_live_source)
-                                },
-                                onClick = { addDialogOpen = true },
+                                iconRes = R.drawable.ic_switch_repo,
+                                contentDescription = stringResource(R.string.config_switch_repo),
+                                onClick = { repoSheetOpen = true },
+                            )
+                        }
+                        if (!isTmdb && currentItems.isNotEmpty()) {
+                            ManageActionIcon(
+                                iconRes = R.drawable.ic_edit,
+                                contentDescription = stringResource(R.string.common_edit),
+                                onClick = { vm.enterManageMode() },
                             )
                         }
                     }
@@ -380,6 +373,68 @@ fun ConfigManageScreen(onNavigateBack: () -> Unit) {
                     }
                 }
             }
+        }
+        AnimatedVisibility(
+            visible = !isTmdb && !manageMode,
+            enter = scaleIn(initialScale = 0.8f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+            exit = scaleOut(targetScale = 0.8f, animationSpec = spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 20.dp, bottom = 20.dp),
+        ) {
+            val fabInteraction = remember { MutableInteractionSource() }
+            FloatingActionButton(
+                onClick = { addDialogOpen = true },
+                interactionSource = fabInteraction,
+                shape = RoundedCornerShape(16.dp),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.pressScale(fabInteraction, pressedScale = 0.92f),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_subscribe_add),
+                    contentDescription = if (isVod) {
+                        stringResource(R.string.config_add_subscribe)
+                    } else {
+                        stringResource(R.string.config_add_live_source)
+                    },
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        val isAllSelected = currentItems.isNotEmpty() && selected.size == currentItems.size
+        AnimatedVisibility(
+            visible = manageMode && currentItems.isNotEmpty() && !isTmdb,
+            enter = slideInVertically(
+                initialOffsetY = { it },
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            ) + fadeIn() + scaleIn(initialScale = 0.85f),
+            exit = slideOutVertically(
+                targetOffsetY = { it },
+                animationSpec = spring(stiffness = Spring.StiffnessMedium),
+            ) + fadeOut() + scaleOut(targetScale = 0.85f),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
+        ) {
+            FloatingSelectionToolbar(
+                isAllSelected = isAllSelected,
+                selectedCount = selected.size,
+                onToggleSelectAll = {
+                    if (isAllSelected) vm.clearSelection()
+                    else vm.selectAll(currentItems.toSet())
+                },
+                onDeleteSelected = {
+                    vm.deleteSelected(
+                        if (isVod) SubscribeMode.Vod else SubscribeMode.Live,
+                    )
+                },
+            )
         }
     }
 

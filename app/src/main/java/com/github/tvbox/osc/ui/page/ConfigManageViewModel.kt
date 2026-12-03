@@ -305,23 +305,34 @@ class ConfigManageViewModel(
         closeEdit()
     }
 
+    fun enterManageMode() {
+        _manageMode.value = true
+    }
+
     fun exitManageMode() {
         onModeChanged()
     }
 
     fun toggleSelected(value: String) {
         val cur = _selected.value
-        setSelected(if (value in cur) cur - value else cur + value)
+        _selected.value = if (value in cur) cur - value else cur + value
+    }
+
+    fun selectAll(values: Set<String>) {
+        _selected.value = values
+    }
+
+    fun clearSelection() {
+        _selected.value = emptySet()
     }
 
     fun longPressSelect(value: String) {
-        _selected.value = setOf(value)
-        _manageMode.value = true
-    }
-
-    private fun setSelected(next: Set<String>) {
-        _selected.value = next
-        if (next.isEmpty()) _manageMode.value = false
+        if (_manageMode.value) {
+            toggleSelected(value)
+        } else {
+            _selected.value = setOf(value)
+            _manageMode.value = true
+        }
     }
 
     private fun isInUse(url: String, vod: Boolean): Boolean =
@@ -423,7 +434,7 @@ class ConfigManageViewModel(
                 _liveFollow.value = true
             }
         }
-        setSelected(emptySet())
+        exitManageMode()
     }
 
     fun commitAdd(vod: Boolean, name: String, url: String) {
