@@ -226,6 +226,7 @@ internal fun DownloadEpisodePickerSheet(
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.download_sheet_title),
+        isScrollable = false,
         modifier = Modifier.fillMaxHeight(EpisodeSheetHeightFraction),
     ) {
         val dismissAnimated = LocalSheetDismiss.current
