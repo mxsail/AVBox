@@ -10,7 +10,15 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.github.tvbox.osc.ui.SearchScreen
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -182,6 +190,10 @@ private fun MainContent() {
     val navConfig = UiSettingsState.config
     val navAnimationEnabled = !navConfig.navAnimationDisabled
     var liveFullScreen by remember { mutableStateOf(false) }
+    var homeSearchOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(pagerState.targetPage) {
+        if (pagerState.targetPage != 0) homeSearchOpen = false
+    }
 
     val selectTab: (Int) -> Unit = { index ->
         scope.launch {
@@ -334,7 +346,11 @@ private fun MainContent() {
                         )
                         CompositionLocalProvider(LocalLifecycleOwner provides pageLifecycleOwner) {
                             when (AppTab.entries[page]) {
-                                AppTab.HOME -> HomePage(homeViewModel, pageContentPadding)
+                                AppTab.HOME -> HomePage(
+                                    vm = homeViewModel,
+                                    contentPadding = pageContentPadding,
+                                    onOpenSearch = { homeSearchOpen = true },
+                                )
                                 AppTab.LIVE -> LiveTabPage(
                                     isActive = pagerState.currentPage == AppTab.LIVE.ordinal,
                                     contentPadding = pageContentPadding,
@@ -414,7 +430,7 @@ private fun MainContent() {
                 else -> navInsetBottom + LiquidBarSpec.HeightDp.dp + 12.dp
             }
             LastViewedTip(
-                tip = lastViewedTip.takeIf { pagerState.targetPage == 0 && !liveFullScreen && sheetHost.request == null },
+                tip = lastViewedTip.takeIf { pagerState.targetPage == 0 && !liveFullScreen && !homeSearchOpen && sheetHost.request == null },
                 backdrop = if (liquidGlassEnabled) liquidBackdrop else null,
                 onOpen = { vod ->
                     homeViewModel.dismissLastViewedTip()
@@ -425,6 +441,16 @@ private fun MainContent() {
                     .align(Alignment.BottomCenter)
                     .padding(bottom = tipBottomPad),
             )
+            AnimatedVisibility(
+                visible = homeSearchOpen,
+                enter = fadeIn(tween(200)) + expandHorizontally(expandFrom = Alignment.End, animationSpec = tween(220)),
+                exit = fadeOut(tween(160)) + shrinkHorizontally(shrinkTowards = Alignment.End, animationSpec = tween(180)),
+            ) {
+                SearchScreen(
+                    onClose = { homeSearchOpen = false },
+                    autoFocus = true,
+                )
+            }
             SheetHost(sheetHost)
         }
     }

@@ -132,6 +132,7 @@ private val HomeCapsuleArrowInset = 5.dp
 fun HomePage(
     vm: HomeViewModel,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    onOpenSearch: (() -> Unit)? = null,
 ) {
     val navStart = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
     val navBottom = contentPadding.calculateBottomPadding()
@@ -269,7 +270,7 @@ fun HomePage(
                     modifier = Modifier
                         .size(40.dp)
                         .clickable {
-                            context.startActivity(Intent(context, SearchActivity::class.java))
+                            onOpenSearch?.invoke() ?: context.startActivity(Intent(context, SearchActivity::class.java))
                         },
                     contentAlignment = Alignment.Center,
                 ) {

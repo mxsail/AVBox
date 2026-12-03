@@ -2,6 +2,7 @@
 
 package com.github.tvbox.osc.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -48,6 +49,7 @@ import com.github.tvbox.osc.ui.components.LoadState
 import com.github.tvbox.osc.ui.components.LoadStateBox
 import com.github.tvbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.tvbox.osc.ui.components.SearchField
+import com.github.tvbox.osc.ui.components.TopBarActionBox
 import com.github.tvbox.osc.ui.components.VodCardMenu
 import com.github.tvbox.osc.ui.components.glassTopBarSurface
 import com.github.tvbox.osc.ui.components.rememberVodCardMenuState
@@ -65,7 +67,11 @@ private fun rememberSearchViewModel(): SearchViewModel {
 }
 
 @Composable
-fun SearchScreen(vm: SearchViewModel = rememberSearchViewModel()) {
+fun SearchScreen(
+    vm: SearchViewModel = rememberSearchViewModel(),
+    onClose: (() -> Unit)? = null,
+    autoFocus: Boolean = false,
+) {
     val context = LocalContext.current
     val activity = context as? android.app.Activity
     val focusManager = LocalFocusManager.current
@@ -74,7 +80,14 @@ fun SearchScreen(vm: SearchViewModel = rememberSearchViewModel()) {
     val hotSearch by vm.hotSearch.collectAsState()
     val suggest by vm.suggest.collectAsState()
     var query by remember {
-        mutableStateOf(activity?.intent?.getStringExtra("title").orEmpty())
+        mutableStateOf(if (onClose == null) activity?.intent?.getStringExtra("title").orEmpty() else "")
+    }
+
+    if (onClose != null) {
+        BackHandler {
+            hideIme(activity)
+            onClose()
+        }
     }
     var selectedSource by remember { mutableStateOf<String?>(null) }
     val history by vm.searchHistory.collectAsState()
@@ -119,6 +132,7 @@ fun SearchScreen(vm: SearchViewModel = rememberSearchViewModel()) {
                 query = query,
                 onQueryChange = { query = it },
                 onSearch = { submit(query) },
+                autoFocus = autoFocus,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 4.dp),
@@ -134,20 +148,14 @@ fun SearchScreen(vm: SearchViewModel = rememberSearchViewModel()) {
             )
         },
         navigationIcon = {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .glassTopBarSurface(CircleShape, MaterialTheme.colorScheme.surfaceBright)
-                    .clickable { activity?.finish() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_left),
-                    contentDescription = stringResource(R.string.common_back),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            TopBarActionBox(
+                iconRes = R.drawable.ic_arrow_left,
+                contentDescription = stringResource(R.string.common_back),
+                onClick = {
+                    hideIme(activity)
+                    onClose?.invoke() ?: activity?.finish()
+                },
+            )
         },
     ) { topPad, _ ->
         Box(
