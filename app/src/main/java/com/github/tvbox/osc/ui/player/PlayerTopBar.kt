@@ -64,20 +64,25 @@ internal fun PlayerActionIcons(
     size: Dp = playerDim(R.dimen.vs_60),
     iconSize: Dp = playerDim(R.dimen.vs_40),
     spread: Boolean = false,
+    showCast: Boolean = true,
+    showTracks: Boolean = true,
+    showSettings: Boolean = false,
 ) {
     Row(
         modifier,
         horizontalArrangement = if (spread) Arrangement.Start else Arrangement.spacedBy(playerDim(R.dimen.vs_8)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayerActionIconButton(
-            iconRes = R.drawable.ic_lucide_cast,
-            contentDescription = stringResource(R.string.common_cast),
-            box = size,
-            iconSize = iconSize,
-            expand = spread,
-            onClick = actions::onCastClicked,
-        )
+        if (showCast) {
+            PlayerActionIconButton(
+                iconRes = R.drawable.ic_lucide_cast,
+                contentDescription = stringResource(R.string.common_cast),
+                box = size,
+                iconSize = iconSize,
+                expand = spread,
+                onClick = actions::onCastClicked,
+            )
+        }
         PlayerActionIconButton(
             iconRes = R.drawable.ic_lucide_pip,
             contentDescription = stringResource(R.string.player_pip),
@@ -87,7 +92,7 @@ internal fun PlayerActionIcons(
             onClick = actions::onPipClicked,
         )
         PlayerActionIconButton(
-            iconRes = R.drawable.player_ic_menu_subtitle,
+            iconRes = R.drawable.ic_lucide_captions,
             contentDescription = stringResource(R.string.player_menu_subtitle),
             box = size,
             iconSize = iconSize,
@@ -96,7 +101,7 @@ internal fun PlayerActionIcons(
             onLongClick = actions::onSubtitleLongClicked,
         )
         PlayerActionIconButton(
-            iconRes = R.drawable.player_ic_menu_danmu,
+            iconRes = R.drawable.ic_lucide_message_square_text,
             contentDescription = stringResource(R.string.player_menu_danmu),
             box = size,
             iconSize = iconSize,
@@ -104,22 +109,34 @@ internal fun PlayerActionIcons(
             onClick = actions::onDanmuSettingClicked,
             onLongClick = actions::onDanmuSettingLongClicked,
         )
-        PlayerActionIconButton(
-            iconRes = R.drawable.player_ic_menu_audio,
-            contentDescription = stringResource(R.string.player_menu_audio_track),
-            box = size,
-            iconSize = iconSize,
-            expand = spread,
-            onClick = actions::onAudioTrackClicked,
-        )
-        PlayerActionIconButton(
-            iconRes = R.drawable.player_ic_menu_video,
-            contentDescription = stringResource(R.string.player_menu_video_track),
-            box = size,
-            iconSize = iconSize,
-            expand = spread,
-            onClick = actions::onVideoTrackClicked,
-        )
+        if (showTracks) {
+            PlayerActionIconButton(
+                iconRes = R.drawable.ic_lucide_audio_lines,
+                contentDescription = stringResource(R.string.player_menu_audio_track),
+                box = size,
+                iconSize = iconSize,
+                expand = spread,
+                onClick = actions::onAudioTrackClicked,
+            )
+            PlayerActionIconButton(
+                iconRes = R.drawable.ic_lucide_film,
+                contentDescription = stringResource(R.string.player_menu_video_track),
+                box = size,
+                iconSize = iconSize,
+                expand = spread,
+                onClick = actions::onVideoTrackClicked,
+            )
+        }
+        if (showSettings) {
+            PlayerActionIconButton(
+                iconRes = R.drawable.ic_lucide_settings,
+                contentDescription = stringResource(R.string.player_menu_more),
+                box = size,
+                iconSize = iconSize,
+                expand = spread,
+                onClick = actions::onParamsClicked,
+            )
+        }
     }
 }
 
@@ -224,46 +241,30 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions) {
                                     .testTag(TOP_BAR_BACK_TAG),
                             )
                         }
-                        Column(
+                        Text(
+                            text = state.title,
+                            color = Color.White,
+                            fontSize = playerTextSize(R.dimen.ts_26),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(start = playerDim(R.dimen.vs_10)),
-                        ) {
-                            Text(
-                                text = state.title,
-                                color = Color.White,
-                                fontSize = playerTextSize(R.dimen.ts_26),
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val sizeLine = if (state.videoQuality.isBlank()) {
-                                state.videoSize
-                            } else {
-                                state.videoSize + " · " + state.videoQuality
-                            }
-                            if (sizeLine.isNotBlank()) {
-                                Text(
-                                    text = sizeLine,
-                                    color = Color.White.copy(alpha = 0.72f),
-                                    fontSize = playerTextSize(R.dimen.ts_18),
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 2.dp),
-                                )
-                            }
-                        }
+                        )
                     }
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
                 if (rightVisible) {
                     if (state.previewMode) {
-                        PreviewTopRightActions(actions = actions)
+                        PreviewTopRightActions(actions = actions, showCast = state.castVisible)
                     } else if (showActionsInTopBar) {
                         PlayerActionIcons(
                             actions = actions,
                             size = TopBarActionSize,
                             iconSize = TopBarActionIconSize,
+                            showCast = state.castVisible,
+                            showTracks = false,
+                            showSettings = true,
                         )
                     }
                 }
@@ -273,19 +274,24 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions) {
 }
 
 @Composable
-private fun PreviewTopRightActions(actions: PlayerActions) {
+private fun PreviewTopRightActions(
+    actions: PlayerActions,
+    showCast: Boolean = true,
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(playerDim(R.dimen.vs_8)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayerActionIconButton(
-            iconRes = R.drawable.ic_lucide_cast,
-            contentDescription = stringResource(R.string.common_cast),
-            box = TopBarActionSize,
-            iconSize = TopBarActionIconSize,
-            expand = false,
-            onClick = actions::onCastClicked,
-        )
+        if (showCast) {
+            PlayerActionIconButton(
+                iconRes = R.drawable.ic_lucide_cast,
+                contentDescription = stringResource(R.string.common_cast),
+                box = TopBarActionSize,
+                iconSize = TopBarActionIconSize,
+                expand = false,
+                onClick = actions::onCastClicked,
+            )
+        }
         PlayerActionIconButton(
             iconRes = R.drawable.ic_lucide_pip,
             contentDescription = stringResource(R.string.player_pip),
@@ -295,7 +301,7 @@ private fun PreviewTopRightActions(actions: PlayerActions) {
             onClick = actions::onPipClicked,
         )
         PlayerActionIconButton(
-            iconRes = R.drawable.player_ic_params,
+            iconRes = R.drawable.ic_lucide_settings,
             contentDescription = stringResource(R.string.player_menu_more),
             box = TopBarActionSize,
             iconSize = TopBarActionIconSize,
@@ -306,11 +312,8 @@ private fun PreviewTopRightActions(actions: PlayerActions) {
 }
 
 private fun batteryIcon(state: PlayerUiState): Int = when {
-    state.batteryCharging -> R.drawable.ic_battery_charging
-    state.batteryPercent <= 16 -> R.drawable.ic_battery_1
-    state.batteryPercent <= 33 -> R.drawable.ic_battery_2
-    state.batteryPercent <= 50 -> R.drawable.ic_battery_3
-    state.batteryPercent <= 66 -> R.drawable.ic_battery_4
-    state.batteryPercent <= 83 -> R.drawable.ic_battery_5
-    else -> R.drawable.ic_battery_6
+    state.batteryCharging -> R.drawable.ic_lucide_battery_charging
+    state.batteryPercent <= 20 -> R.drawable.ic_lucide_battery_low
+    state.batteryPercent <= 80 -> R.drawable.ic_lucide_battery_medium
+    else -> R.drawable.ic_lucide_battery_full
 }

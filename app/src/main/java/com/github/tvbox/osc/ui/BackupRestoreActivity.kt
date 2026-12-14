@@ -15,6 +15,10 @@ import com.github.tvbox.osc.ui.page.BackupRestoreScreen
 import com.github.tvbox.osc.ui.theme.AVBoxTheme
 import com.github.tvbox.osc.ui.theme.enableTransparentEdgeToEdge
 import com.github.tvbox.osc.util.restartApp
+import com.tvbox.sync.SyncEngine
+import com.tvbox.sync.SyncProtocol
+import com.tvbox.sync.SyncTrigger
+import com.tvbox.sync.model.SyncSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +35,6 @@ data class BackupRestoreUiState(
     val isTesting: Boolean = false,
     val isSyncing: Boolean = false,
     val localBackups: List<BackupSnapshot> = emptyList(),
-    val remoteBackups: List<BackupSnapshot> = emptyList(),
 )
 
 class BackupRestoreViewModel : ViewModel() {
@@ -70,13 +73,33 @@ class BackupRestoreViewModel : ViewModel() {
     fun testConnection() {
         val cfg = _state.value.webDavConfig
         BackupManager.saveWebDavConfig(cfg)
+        val url = cfg.url.trim()
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            _state.update { it.copy(statusMessage = "WebDAV 地址无效，须以 http:// 或 https:// 开头") }
+            return
+        }
+        val spaceId = cfg.spaceId.trim().ifEmpty { SyncProtocol.DEFAULT_SPACE_ID }
+        if (!SyncProtocol.validateSpaceId(spaceId)) {
+            _state.update { it.copy(statusMessage = "空间标识仅支持 1-32 位字母、数字、下划线或短横线") }
+            return
+        }
         _state.update { it.copy(isTesting = true, statusMessage = "正在连接 WebDAV...") }
         viewModelScope.launch {
-            val res = withContext(Dispatchers.IO) { BackupManager.testWebDav(cfg) }
-            val remote = if (res.isSuccess) {
-                withContext(Dispatchers.IO) { BackupManager.listWebDavBackups(cfg).getOrDefault(emptyList()) }
-            } else {
-                _state.value.remoteBackups
+            val res = withContext(Dispatchers.IO) {
+                runCatching {
+                    val storage = SyncTrigger.get().createStorage(
+                        rawUrl = url,
+                        dir = cfg.dir,
+                        spaceId = spaceId,
+                        user = cfg.user.trim(),
+                        pass = cfg.pass.trim(),
+                    )
+                    if (!storage.probe()) {
+                        val detail = storage.lastError.ifBlank { "目录创建或读写探测失败" }
+                        error(detail)
+                    }
+                    "连接成功"
+                }
             }
             _state.update {
                 it.copy(
@@ -85,96 +108,46 @@ class BackupRestoreViewModel : ViewModel() {
                         onSuccess = { msg -> msg },
                         onFailure = { err -> "连接失败: ${err.message}" },
                     ),
-                    remoteBackups = remote,
                 )
             }
         }
     }
 
-    fun uploadToWebDav(context: Context) {
-        val appCtx = context.applicationContext
+    fun syncNow() {
         val cfg = _state.value.webDavConfig
-        _state.update { it.copy(isSyncing = true, statusMessage = "正在打包并上传备份...") }
-        viewModelScope.launch {
-            val res = withContext(Dispatchers.IO) { BackupManager.uploadBackupToWebDav(appCtx, cfg) }
-            val remote = if (res.isSuccess) {
-                withContext(Dispatchers.IO) { BackupManager.listWebDavBackups(cfg).getOrDefault(emptyList()) }
-            } else {
-                _state.value.remoteBackups
-            }
-            val lastSync = withContext(Dispatchers.IO) { BackupManager.lastSyncTimeText() }
-            _state.update {
-                it.copy(
-                    isSyncing = false,
-                    lastSyncText = lastSync,
-                    remoteBackups = remote,
-                    statusMessage = res.fold(
-                        onSuccess = { name -> "云端备份成功: $name" },
-                        onFailure = { err -> "上传失败: ${err.message}" },
-                    ),
-                )
-            }
+        if (cfg.url.isBlank()) {
+            _state.update { it.copy(statusMessage = "请先配置并保存 WebDAV 服务器地址") }
+            return
         }
-    }
-
-    fun refreshWebDavList() {
-        val cfg = _state.value.webDavConfig
-        BackupManager.saveWebDavConfig(cfg)
-        _state.update { it.copy(isSyncing = true, statusMessage = "正在获取云端备份列表...") }
-        viewModelScope.launch {
-            val res = withContext(Dispatchers.IO) { BackupManager.listWebDavBackups(cfg) }
-            _state.update {
-                it.copy(
-                    isSyncing = false,
-                    remoteBackups = res.getOrDefault(_state.value.remoteBackups),
-                    statusMessage = res.fold(
-                        onSuccess = { list -> "已获取 ${list.size} 个云端备份" },
-                        onFailure = { err -> "获取列表失败: ${err.message}" },
-                    ),
-                )
-            }
-        }
-    }
-
-    fun restoreRemote(context: Context, snapshot: BackupSnapshot) {
-        val appCtx = context.applicationContext
-        val cfg = _state.value.webDavConfig
-        _state.update { it.copy(isSyncing = true, statusMessage = "正在下载并恢复 ${snapshot.id}...") }
-        viewModelScope.launch {
-            val res = withContext(Dispatchers.IO) { BackupManager.restoreFromWebDav(appCtx, cfg, snapshot.id) }
-            if (res.isSuccess) {
-                _state.update { it.copy(isSyncing = false, statusMessage = "恢复成功，即将重启应用...") }
-                restartApp(appCtx)
-            } else {
-                _state.update {
-                    it.copy(
-                        isSyncing = false,
-                        statusMessage = "恢复失败: ${res.exceptionOrNull()?.message}",
-                    )
+        _state.update { it.copy(isSyncing = true, statusMessage = "正在双向同步云端数据...") }
+        SyncTrigger.get().performSync(
+            SyncEngine.SyncMode.BIDIRECTIONAL,
+            object : SyncEngine.SyncCallback {
+                override fun onApplied(snapshot: SyncSnapshot) {
+                    val lastSync = BackupManager.lastSyncTimeText()
+                    viewModelScope.launch {
+                        _state.update {
+                            it.copy(
+                                isSyncing = false,
+                                lastSyncText = lastSync,
+                                statusMessage = "同步成功（版本 r${snapshot.revision}）",
+                            )
+                        }
+                    }
                 }
-            }
-        }
-    }
 
-    fun deleteRemote(snapshot: BackupSnapshot) {
-        val cfg = _state.value.webDavConfig
-        viewModelScope.launch {
-            val res = withContext(Dispatchers.IO) { BackupManager.deleteWebDavBackup(cfg, snapshot.id) }
-            val remote = if (res.isSuccess) {
-                withContext(Dispatchers.IO) { BackupManager.listWebDavBackups(cfg).getOrDefault(emptyList()) }
-            } else {
-                _state.value.remoteBackups
-            }
-            _state.update {
-                it.copy(
-                    remoteBackups = remote,
-                    statusMessage = res.fold(
-                        onSuccess = { "已删除云端备份 ${snapshot.id}" },
-                        onFailure = { err -> "删除失败: ${err.message}" },
-                    ),
-                )
-            }
-        }
+                override fun onError(message: String, error: Throwable?) {
+                    viewModelScope.launch {
+                        _state.update {
+                            it.copy(
+                                isSyncing = false,
+                                statusMessage = "同步失败: $message",
+                            )
+                        }
+                    }
+                }
+            },
+        )
     }
 
     fun createLocalBackup(context: Context) {

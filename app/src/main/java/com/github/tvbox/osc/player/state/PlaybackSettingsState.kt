@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.github.tvbox.osc.player.effect.anime4k.Anime4kTier
 import com.github.tvbox.osc.util.KVKeys
 import com.github.tvbox.osc.util.KV
+import com.github.tvbox.osc.util.SyncHooks
 
 data class PlaybackSettingsConfig(
     val playType: Int,
@@ -63,6 +64,7 @@ object PlaybackSettingsState {
             val coerced = value.coerceIn(0, 2)
             KV.put(KVKeys.PLAY_BACKGROUND_MODE, coerced)
             current = current.copy(backgroundPlayMode = coerced)
+            SyncHooks.onPlayerSettingsChanged?.invoke()
         }
 
     var playType: Int
@@ -77,6 +79,7 @@ object PlaybackSettingsState {
         set(value) {
             KV.put(KVKeys.PLAY_RENDER, value)
             current = current.copy(playRender = value)
+            SyncHooks.onPlayerSettingsChanged?.invoke()
         }
 
     var playScale: Int
@@ -84,6 +87,7 @@ object PlaybackSettingsState {
         set(value) {
             KV.put(KVKeys.PLAY_SCALE, value)
             current = current.copy(playScale = value)
+            SyncHooks.onPlayerSettingsChanged?.invoke()
         }
 
     var exoDecode: String

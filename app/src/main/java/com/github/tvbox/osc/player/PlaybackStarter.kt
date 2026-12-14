@@ -209,6 +209,13 @@ class PlaybackStarter(private val host: Host) {
 
         val seriesUrl = requireNotNull(vs.url)
         val thunderGen = host.resolverCurrentGen()
+        if (host.sourceKey() == com.github.tvbox.osc.local.LOCAL_SOURCE_KEY ||
+            seriesUrl.startsWith("content://", ignoreCase = true) ||
+            seriesUrl.startsWith("file://", ignoreCase = true)
+        ) {
+            playUrl(thunderGen, seriesUrl, null)
+            return
+        }
         if (!prepareOnly) {
             val completed = kotlinx.coroutines.runBlocking(Dispatchers.IO) {
                 com.github.tvbox.osc.download.DownloadTaskManager.getCompletedByUrl(seriesUrl)

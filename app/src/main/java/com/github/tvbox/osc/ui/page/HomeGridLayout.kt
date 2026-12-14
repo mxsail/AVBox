@@ -1,5 +1,6 @@
 package com.github.tvbox.osc.ui.page
 
+import android.os.Build
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -8,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +17,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -49,12 +54,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -76,9 +86,15 @@ import com.github.tvbox.osc.bean.Movie
 import com.github.tvbox.osc.bean.MovieSort
 import com.github.tvbox.osc.ui.WindowSize
 import com.github.tvbox.osc.ui.components.FilterSheet
+import com.github.tvbox.osc.ui.components.LocalChromeVisibilityController
 import com.github.tvbox.osc.ui.components.SkeletonBox
 import com.github.tvbox.osc.ui.components.VodCard
 import com.github.tvbox.osc.ui.components.VodCardStyle
+import com.github.tvbox.osc.ui.theme.AppThemeState
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
 import com.kyant.capsule.ContinuousCapsule
 import kotlinx.coroutines.flow.first
 
@@ -132,29 +148,45 @@ fun HomeGridLayout(
     val partition = partitions.firstOrNull { it.sort.id == selectedSortId }
     val sort = partition?.sort ?: sorts.firstOrNull { it.id == selectedSortId }
     val navStart = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
+    val density = LocalDensity.current
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    var expandedTopPadding by remember(statusBarTop) { mutableStateOf(topPadding) }
+    if (topPadding > expandedTopPadding) {
+        expandedTopPadding = topPadding
+    }
+
+    val darkTheme = AppThemeState.isDark(isSystemInDarkTheme())
+    val headerSurfaceColor = MaterialTheme.colorScheme.surfaceContainer
+    val headerBgColor = headerSurfaceColor.copy(alpha = if (darkTheme) 0.82f else 0.86f)
+    val backdropColor by rememberUpdatedState(headerSurfaceColor)
+    val backdropOnDraw: ContentDrawScope.() -> Unit = remember {
+        { drawRect(backdropColor); drawContent() }
+    }
+    val headerBackdrop = rememberLayerBackdrop(onDraw = backdropOnDraw)
+    val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val blurPx = with(density) { 24.dp.toPx() }
+    val topBarVisible = LocalChromeVisibilityController.current?.visible != false
+    val collapseFraction by animateFloatAsState(
+        targetValue = if (topBarVisible) 0f else 1f,
+        animationSpec = spring(
+            dampingRatio = if (topBarVisible) 0.78f else 0.92f,
+            stiffness = if (topBarVisible) 420f else 480f,
+        ),
+        label = "homeGridHeaderCollapse",
+    )
+    val expandedHeaderHeight = expandedTopPadding + HomeGridTabRowHeight
+    val collapseDistanceDp = (expandedTopPadding - statusBarTop).coerceAtLeast(0.dp)
+    val collapseOffsetPx = with(density) { collapseDistanceDp.toPx() } * collapseFraction
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(
+        Crossfade(
+            targetState = selectedSortId,
+            animationSpec = tween(220),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = topPadding),
-        ) {
-            HomeSortTabRow(
-                sorts = sorts,
-                selectedId = selectedSortId,
-                onSelect = { vm.ensureLoaded(it) },
-                showFilter = sort?.filters?.isNotEmpty() == true,
-                onFilter = { filterOpen = true },
-                startInset = navStart,
-            )
-            Crossfade(
-                targetState = selectedSortId,
-                animationSpec = tween(220),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                label = "homeGridTab",
-            ) { tabId ->
+                .then(if (supportsBlur) Modifier.layerBackdrop(headerBackdrop) else Modifier),
+            label = "homeGridTab",
+        ) { tabId ->
             val tabPartition = partitions.firstOrNull { it.sort.id == tabId }
             val tabSort = tabPartition?.sort ?: sorts.firstOrNull { it.id == tabId }
             val tabGridState = gridStates.getOrPut(tabId) { LazyGridState() }
@@ -176,7 +208,7 @@ fun HomeGridLayout(
                 contentPadding = PaddingValues(
                     start = 16.dp + navStart,
                     end = 16.dp,
-                    top = HomeGridContentTopPadding,
+                    top = expandedTopPadding + HomeGridTabRowHeight + HomeGridContentTopPadding,
                     bottom = 88.dp + contentPadding.calculateBottomPadding(),
                 ),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -263,7 +295,64 @@ fun HomeGridLayout(
                 }
             }
             }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .graphicsLayer { translationY = -collapseOffsetPx },
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(expandedHeaderHeight)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {}
+                    .then(
+                        if (supportsBlur) {
+                            Modifier.drawBackdrop(
+                                backdrop = headerBackdrop,
+                                shape = { RectangleShape },
+                                effects = {
+                                    blur(blurPx)
+                                },
+                                highlight = null,
+                                shadow = null,
+                                onDrawSurface = {
+                                    drawRect(headerBgColor)
+                                },
+                            )
+                        } else {
+                            Modifier.background(headerBgColor)
+                        }
+                    ),
+                contentAlignment = Alignment.BottomStart,
+            ) {
+                HomeSortTabRow(
+                    sorts = sorts,
+                    selectedId = selectedSortId,
+                    onSelect = { vm.ensureLoaded(it) },
+                    showFilter = sort?.filters?.isNotEmpty() == true,
+                    onFilter = { filterOpen = true },
+                    startInset = navStart,
+                )
             }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                (if (darkTheme) Color.Black else MaterialTheme.colorScheme.scrim)
+                                    .copy(alpha = if (darkTheme) 0.16f else 0.08f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
         }
         HomePullRefreshIndicator(
             state = pullState,

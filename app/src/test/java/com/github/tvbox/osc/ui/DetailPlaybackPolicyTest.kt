@@ -10,18 +10,18 @@ class DetailPlaybackPolicyTest {
         DetailPlaybackPolicy.plan(entry, resumable)
 
     @Test
-    fun playCapsuleStartsAndEntersFullScreen() {
+    fun playCapsuleStartsInlineWithoutFullScreen() {
         val plan = decide(DetailPlaybackEntry.PlayCapsule)
         assertTrue(plan.startPlayback)
-        assertTrue(plan.enterFullScreen)
+        assertFalse(plan.enterFullScreen)
         assertFalse(plan.stopPlayback)
     }
 
     @Test
-    fun episodeEntryStartsAndEntersFullScreen() {
+    fun episodeEntryStartsInlineWithoutFullScreen() {
         val plan = decide(DetailPlaybackEntry.Episode)
         assertTrue(plan.startPlayback)
-        assertTrue(plan.enterFullScreen)
+        assertFalse(plan.enterFullScreen)
         assertFalse(plan.stopPlayback)
     }
 
@@ -48,9 +48,9 @@ class DetailPlaybackPolicyTest {
     }
 
     @Test
-    fun exitFullscreenStopsWithoutStarting() {
+    fun exitFullscreenKeepsInlinePlaybackRunning() {
         val plan = decide(DetailPlaybackEntry.ExitFullscreen)
-        assertTrue(plan.stopPlayback)
+        assertFalse(plan.stopPlayback)
         assertFalse(plan.startPlayback)
         assertFalse(plan.enterFullScreen)
     }
@@ -76,30 +76,20 @@ class DetailPlaybackPolicyTest {
     }
 
     @Test
-    fun onlyExitFullscreenStopsPlayback() {
+    fun noEntryStopsPlaybackInInlineMode() {
         for (entry in DetailPlaybackEntry.entries) {
             for (resumable in listOf(false, true)) {
                 val plan = decide(entry, resumable)
-                if (entry == DetailPlaybackEntry.ExitFullscreen) {
-                    assertTrue("$entry 应停播", plan.stopPlayback)
-                } else {
-                    assertFalse("$entry 不应停播", plan.stopPlayback)
-                }
+                assertFalse("$entry 不应停播", plan.stopPlayback)
             }
         }
     }
 
     @Test
-    fun onlyPlayEntriesEnterFullScreen() {
+    fun noEntryAutomaticallyEntersFullScreen() {
         for (entry in DetailPlaybackEntry.entries) {
             val plan = decide(entry, resumable = true)
-            val shouldEnterFullScreen = entry == DetailPlaybackEntry.PlayCapsule ||
-                entry == DetailPlaybackEntry.Episode
-            if (shouldEnterFullScreen) {
-                assertTrue("$entry 应进全屏", plan.enterFullScreen)
-            } else {
-                assertFalse("$entry 不应进全屏", plan.enterFullScreen)
-            }
+            assertFalse("$entry 不应自动进全屏", plan.enterFullScreen)
         }
     }
 

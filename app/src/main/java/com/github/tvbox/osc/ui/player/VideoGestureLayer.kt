@@ -46,7 +46,7 @@ fun Modifier.videoGestureLayer(
                         }
                         sawMove = true
                         lastMoveAt = System.currentTimeMillis()
-                        if (!c.isConsumed) handler.onMove(c.position.x, c.position.y, 8f)
+                        if (!c.isConsumed) handler.onMove(c.position.x, c.position.y, viewConfiguration.touchSlop)
                         if (handler.hasMoved) return@withTimeoutOrNull false
                     }
                     @Suppress("UNREACHABLE_CODE") true
@@ -64,7 +64,7 @@ fun Modifier.videoGestureLayer(
                         sawMove = true
                         lastMoveAt = System.currentTimeMillis()
                         if (!c.isConsumed) {
-                            if (handler.onMove(c.position.x, c.position.y, 8f)) c.consume()
+                            if (handler.onMove(c.position.x, c.position.y, viewConfiguration.touchSlop)) c.consume()
                         }
                     }
                 }

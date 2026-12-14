@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import com.github.tvbox.osc.R
 import com.github.tvbox.osc.bean.VodInfo
 import com.github.tvbox.osc.data.EpisodeTotals
+import com.github.tvbox.osc.local.LOCAL_SOURCE_KEY
+import com.github.tvbox.osc.ui.components.LocalVideoPoster
 import com.github.tvbox.osc.ui.components.VodPoster
 import com.github.tvbox.osc.ui.theme.cardContainer
 import com.github.tvbox.osc.util.TimeAgoUnit
@@ -87,17 +89,27 @@ internal fun HistoryRow(
                     .width(64.dp)
                     .aspectRatio(2f / 3f),
             ) {
-                VodPoster(
-                    name = item.name,
-                    pic = item.pic,
-                    year = item.year,
-                    sourceKey = item.sourceKey,
-                    tmdbCacheOnly = true,
-                    altName = item.en,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(HistoryPosterCorner)),
-                )
+                if (item.sourceKey == LOCAL_SOURCE_KEY) {
+                    LocalVideoPoster(
+                        uriString = item.id,
+                        contentDescription = item.name,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(HistoryPosterCorner)),
+                    )
+                } else {
+                    VodPoster(
+                        name = item.name,
+                        pic = item.pic,
+                        year = item.year,
+                        sourceKey = item.sourceKey,
+                        tmdbCacheOnly = true,
+                        altName = item.en,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(HistoryPosterCorner)),
+                    )
+                }
                 if (editMode) {
                     SelectCircle(
                         selected = selected,
@@ -189,8 +201,9 @@ internal fun HistoryRow(
                         )
                     }
                 }
+                val isLocal = item.sourceKey == LOCAL_SOURCE_KEY
                 val timeText = historyTimeAgo(item.updateTime, nowMs.value)
-                val siteText = if (item.sourceUnavailable && item.sourceName.isNotEmpty()) {
+                val siteText = if (!isLocal && item.sourceUnavailable && item.sourceName.isNotEmpty()) {
                     item.sourceName + HistoryMetaSeparator + stringResource(R.string.source_unavailable)
                 } else {
                     item.sourceName
@@ -198,18 +211,46 @@ internal fun HistoryRow(
                 val metaText = listOf(timeText, siteText)
                     .filter { it.isNotEmpty() }
                     .joinToString(HistoryMetaSeparator)
-                if (metaText.isNotEmpty()) {
-                    Text(
-                        text = metaText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (item.sourceUnavailable) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val badgeBg = if (isLocal) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    }
+                    val badgeFg = if (isLocal) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = badgeBg,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (isLocal) R.string.history_badge_local else R.string.history_badge_vod,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = badgeFg,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                        )
+                    }
+                    if (metaText.isNotEmpty()) {
+                        Text(
+                            text = metaText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (!isLocal && item.sourceUnavailable) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.width(12.dp))

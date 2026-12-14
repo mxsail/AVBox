@@ -2,7 +2,7 @@
     <string name="app_name">幕界</string>
 
     <string name="settings_language">语言</string>
-    <string name="settings_group_language_layout">语言与布局</string>
+    <string name="settings_group_language_layout">语言与区域</string>
     <string name="settings_collect_columns">收藏页布局</string>
     <string name="settings_collect_columns_three">三列布局</string>
     <string name="settings_collect_columns_two">双列布局</string>
@@ -343,12 +343,23 @@
     <string name="detail_line">线路</string>
     <string name="detail_line_video_count">共 %1$d 个视频</string>
     <string name="detail_episodes">选集</string>
+    <string name="detail_episode_count_format">共 %1$d 集</string>
     <string name="detail_episodes_of">%1$s 选集</string>
     <string name="detail_order_asc">正序</string>
     <string name="detail_order_desc">倒序</string>
     <string name="detail_switch_source">换源</string>
     <string name="detail_finding_source">寻找片源中…</string>
     <string name="detail_recommend">相关推荐</string>
+    <string name="detail_inline_download">下载</string>
+    <string name="detail_inline_collect">收藏</string>
+    <string name="detail_inline_collected">已收藏</string>
+    <string name="detail_inline_follow">追剧</string>
+    <string name="detail_inline_followed">已追剧</string>
+    <string name="detail_director_format">导演：%1$s</string>
+    <string name="detail_actor_format">主演：%1$s</string>
+    <string name="detail_copy_play_url">复制当前播放链接</string>
+    <string name="toast_play_url_copied">已复制播放链接</string>
+    <string name="toast_no_play_url">暂无可复制的播放链接</string>
 
     <string name="history_title">历史</string>
     <string name="history_clear">清空历史</string>
@@ -370,9 +381,13 @@
     <string name="time_ago_months">%1$d 个月前</string>
 
     <string name="theme_color">主题颜色</string>
-    <string name="theme_app_effects">应用效果</string>
+    <string name="theme_app_effects">导航与效果</string>
     <string name="theme_liquid_glass">液态玻璃效果</string>
     <string name="theme_liquid_glass_hint">Android 13 及以上支持液态玻璃</string>
+    <string name="theme_frosted_glass">启用毛玻璃</string>
+    <string name="theme_frosted_glass_subtitle">为顶栏与底栏应用半透明模糊效果</string>
+    <string name="theme_frosted_glass_effects">毛玻璃效果</string>
+    <string name="theme_frosted_glass_hint">共用模糊度与通透度参数（Android 12 及以上支持）</string>
     <string name="theme_reset">重置</string>
     <string name="theme_nav_bar">底部导航（液态玻璃）</string>
     <string name="theme_nav_floating">悬浮底栏</string>
@@ -521,9 +536,6 @@
     <string name="settings_hide_status_bar_subtitle">开启后封面延伸至屏幕顶部</string>
     <string name="settings_nav_animation_disable">禁用导航动画</string>
     <string name="settings_nav_live_hidden">导航栏隐藏直播</string>
-    <string name="settings_detail_play_mode">详情页播放</string>
-    <string name="settings_detail_play_mode_inline">内嵌播放</string>
-    <string name="settings_detail_play_mode_fullscreen">全屏播放</string>
     <string name="settings_auto_switch_line">自动换线</string>
     <string name="settings_m3u8_purify">M3U8 净化</string>
     <string name="settings_danmu_switch">弹幕开关</string>
@@ -534,10 +546,25 @@
 
     <string name="settings_group_play_picture">内核与画面</string>
     <string name="settings_group_play_behavior">播放行为</string>
-    <string name="settings_group_privacy">隐私与交互</string>
-    <string name="settings_group_play_search">播放与搜索</string>
-    <string name="settings_group_system">系统与缓存</string>
+    <string name="settings_group_advanced">高级</string>
+    <string name="settings_group_danmu">弹幕</string>
     <string name="settings_group_preload_cache">预载与缓存</string>
+    <string name="settings_group_privacy">隐私</string>
+    <string name="settings_group_startup">启动与首页</string>
+    <string name="settings_group_appearance">外观与布局</string>
+    <string name="settings_group_interaction">交互</string>
+    <string name="settings_group_search">搜索</string>
+    <string name="settings_group_personalize">个性化</string>
+    <string name="settings_group_playback">播放</string>
+    <string name="settings_group_general">通用</string>
+    <string name="settings_group_app">应用与数据</string>
+    <string name="settings_group_network">网络</string>
+    <string name="settings_group_about">关于</string>
+    <string name="settings_section_features">常用功能</string>
+    <string name="settings_section_content">内容</string>
+    <string name="settings_section_manage">管理</string>
+    <string name="settings_detail_autoplay">进入详情页自动起播</string>
+    <string name="settings_detail_autoplay_subtitle">先展示详情封面，后台解析就绪后自动淡入播放</string>
 
     <string name="common_success">成功</string>
     <string name="common_failed">失败</string>
@@ -698,4 +725,33 @@
     <string name="theme_nav_material">界面材质</string>
     <string name="theme_nav_material_you">Material 3 Expressive</string>
     <string name="theme_nav_material_liquid">液态玻璃</string>
+    <string name="local_video_title">本地视频</string>
+    <string name="local_video_empty">暂无本地视频</string>
+    <string name="local_video_search_hint">搜索本地视频…</string>
+    <string name="local_video_folder_count">%1$d 个视频</string>
+    <string name="local_video_internal_storage">内部存储</string>
+    <string name="local_video_sort_name">按名称</string>
+    <string name="local_video_sort_date">按修改时间</string>
+    <string name="local_video_sort_size">按大小</string>
+    <string name="local_video_sort_asc">升序</string>
+    <string name="local_video_sort_desc">降序</string>
+    <string name="local_video_permission_title">需要媒体读取权限</string>
+    <string name="local_video_permission_desc">授予权限后可自动扫描并播放设备上的本地视频。</string>
+    <string name="local_video_permission_grant">授予权限</string>
+    <string name="local_video_partial_access_hint">当前仅授权部分视频，可能未显示全部本地文件。</string>
+    <string name="local_video_partial_access_manage">管理授权</string>
+    <string name="local_video_partial_access_settings">授予完整权限</string>
+    <string name="local_video_delete_title">删除本地视频</string>
+    <string name="local_video_delete_confirm">确定要从设备中删除「%1$s」吗？此操作不可撤销。</string>
+    <string name="local_video_delete_selected_confirm">确定要从设备中删除选中的 %1$d 个视频吗？此操作不可撤销。</string>
+    <string name="local_video_delete_action">删除</string>
+    <string name="local_video_delete_success">已删除视频</string>
+    <string name="local_video_delete_failed">删除失败</string>
+    <string name="local_video_file_missing">文件不存在或已被移除</string>
+    <string name="local_video_missing_delete_hint">是否从历史记录中移除此条目？</string>
+    <string name="local_video_refresh">刷新</string>
+    <string name="local_video_sort">排序</string>
+    <string name="history_badge_local">本地</string>
+    <string name="history_badge_vod">点播</string>
+    <string name="settings_system_title">系统设置</string>
 </resources>

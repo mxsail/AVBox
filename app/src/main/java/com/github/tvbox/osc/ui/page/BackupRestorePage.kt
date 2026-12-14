@@ -14,6 +14,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,20 +30,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
@@ -124,8 +127,7 @@ fun BackupRestoreScreen(
                         showWebDavConfig = true
                     }
                 },
-                onUploadToWebDav = { vm.uploadToWebDav(context) },
-                onRefreshWebDav = vm::refreshWebDavList,
+                onSyncNow = vm::syncNow,
                 onCreateLocalBackup = { vm.createLocalBackup(context) },
                 onRequestRestore = { confirmRestore = it },
                 onRequestDelete = { confirmDelete = it },
@@ -148,8 +150,7 @@ fun BackupRestoreScreen(
                 TextButton(onClick = {
                     confirmRestore = null
                     dismissThen {
-                        if (target.isRemote) vm.restoreRemote(context, target)
-                        else vm.restoreLocal(context, target)
+                        vm.restoreLocal(context, target)
                     }
                 }) {
                     Text(stringResource(R.string.common_confirm))
@@ -173,8 +174,7 @@ fun BackupRestoreScreen(
                 TextButton(onClick = {
                     confirmDelete = null
                     dismissThen {
-                        if (target.isRemote) vm.deleteRemote(target)
-                        else vm.deleteLocal(context, target)
+                        vm.deleteLocal(context, target)
                     }
                 }) {
                     Text(stringResource(R.string.common_confirm))
@@ -190,8 +190,7 @@ private fun BackupRestoreMainContent(
     onNavigateBack: () -> Unit,
     onOpenWebDavConfig: () -> Unit,
     onToggleCloudBackup: (Boolean) -> Unit,
-    onUploadToWebDav: () -> Unit,
-    onRefreshWebDav: () -> Unit,
+    onSyncNow: () -> Unit,
     onCreateLocalBackup: () -> Unit,
     onRequestRestore: (BackupSnapshot) -> Unit,
     onRequestDelete: (BackupSnapshot) -> Unit,
@@ -218,14 +217,14 @@ private fun BackupRestoreMainContent(
         ) {
             StatusBanner(uiState.statusMessage)
 
-            SettingsGroup(title = "WebDAV 云端备份") {
+            SettingsGroup(title = "云端同步") {
                 SettingsCard(SettingsCardPosition.FIRST) {
                     CloudBackupTwoTargetRow(
-                        title = "WebDAV 云端备份",
+                        title = "云端同步",
                         subtitle = if (uiState.webDavConfig.url.isBlank()) {
-                            "未配置服务器，点击设置"
+                            "未配置，点击设置"
                         } else {
-                            "已配置 · ${uiState.webDavConfig.url.trim()}"
+                            "已配置 · 空间 ${uiState.webDavConfig.spaceId}"
                         },
                         checked = uiState.cloudBackupEnabled,
                         onOpenConfig = onOpenWebDavConfig,
@@ -240,50 +239,23 @@ private fun BackupRestoreMainContent(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Row(
+                        Button(
+                            onClick = onSyncNow,
+                            enabled = cloudActionEnabled,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Button(
-                                onClick = onUploadToWebDav,
-                                enabled = cloudActionEnabled,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(if (uiState.isSyncing) "处理中..." else "备份到云端", maxLines = 1)
-                            }
-                            FilledTonalButton(
-                                onClick = onRefreshWebDav,
-                                enabled = cloudActionEnabled,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text("刷新云端备份列表", maxLines = 1)
-                            }
+                            Icon(Icons.Filled.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (uiState.isSyncing) "同步中..." else "立即同步", maxLines = 1)
                         }
 
-                        AnimatedVisibility(visible = uiState.cloudBackupEnabled) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                if (uiState.lastSyncText.isNotEmpty()) {
-                                    Text(
-                                        text = "上次云端备份: ${uiState.lastSyncText}",
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                uiState.remoteBackups.forEach { item ->
-                                    SnapshotRow(
-                                        snapshot = item,
-                                        onRestore = { onRequestRestore(item) },
-                                        onDelete = { onRequestDelete(item) },
-                                    )
-                                }
-                            }
+                        if (uiState.cloudBackupEnabled && uiState.lastSyncText.isNotEmpty()) {
+                            Text(
+                                text = "上次同步: ${uiState.lastSyncText}",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -390,6 +362,7 @@ private fun CloudBackupTwoTargetRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WebDavConfigScreen(
     uiState: BackupRestoreUiState,
@@ -398,6 +371,7 @@ private fun WebDavConfigScreen(
     onTestConnection: () -> Unit,
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
+    val cfg = uiState.webDavConfig
 
     AppTopBarScaffold(
         titleContent = { Text("WebDAV 服务器配置") },
@@ -428,31 +402,43 @@ private fun WebDavConfigScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         OutlinedTextField(
-                            value = uiState.webDavConfig.url,
-                            onValueChange = { onConfigChange(uiState.webDavConfig.copy(url = it)) },
+                            value = cfg.url,
+                            onValueChange = { onConfigChange(cfg.copy(url = it)) },
                             label = { Text("WebDAV 服务器地址") },
                             placeholder = { Text("https://dav.jianguoyun.com/dav") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = cfg.dir,
+                                onValueChange = { onConfigChange(cfg.copy(dir = it)) },
+                                label = { Text("备份目录") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedTextField(
+                                value = cfg.spaceId,
+                                onValueChange = { onConfigChange(cfg.copy(spaceId = it)) },
+                                label = { Text("空间标识 (Space ID)") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                         OutlinedTextField(
-                            value = uiState.webDavConfig.dir,
-                            onValueChange = { onConfigChange(uiState.webDavConfig.copy(dir = it)) },
-                            label = { Text("备份子目录") },
+                            value = cfg.user,
+                            onValueChange = { onConfigChange(cfg.copy(user = it)) },
+                            label = { Text("账号") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         OutlinedTextField(
-                            value = uiState.webDavConfig.user,
-                            onValueChange = { onConfigChange(uiState.webDavConfig.copy(user = it)) },
-                            label = { Text("用户名") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = uiState.webDavConfig.pass,
-                            onValueChange = { onConfigChange(uiState.webDavConfig.copy(pass = it)) },
-                            label = { Text("应用密码") },
+                            value = cfg.pass,
+                            onValueChange = { onConfigChange(cfg.copy(pass = it)) },
+                            label = { Text("密码") },
                             singleLine = true,
                             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                             trailingIcon = {
@@ -465,6 +451,63 @@ private fun WebDavConfigScreen(
                             },
                             modifier = Modifier.fillMaxWidth(),
                         )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("仅在 Wi-Fi 网络下同步", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                                Text("避免移动蜂窝网络下产生意外数据流量", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(
+                                checked = cfg.wifiOnly,
+                                onCheckedChange = { onConfigChange(cfg.copy(wifiOnly = it)) },
+                            )
+                        }
+
+                        Text(
+                            text = "同步内容范围",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            FilterChip(
+                                selected = cfg.scopeConfig,
+                                onClick = { onConfigChange(cfg.copy(scopeConfig = !cfg.scopeConfig)) },
+                                label = { Text("订阅配置", fontSize = 12.sp) },
+                                shape = RoundedCornerShape(10.dp),
+                            )
+                            FilterChip(
+                                selected = cfg.scopeCollect,
+                                onClick = { onConfigChange(cfg.copy(scopeCollect = !cfg.scopeCollect)) },
+                                label = { Text("影视收藏", fontSize = 12.sp) },
+                                shape = RoundedCornerShape(10.dp),
+                            )
+                            FilterChip(
+                                selected = cfg.scopeProgress,
+                                onClick = { onConfigChange(cfg.copy(scopeProgress = !cfg.scopeProgress)) },
+                                label = { Text("播放进度", fontSize = 12.sp) },
+                                shape = RoundedCornerShape(10.dp),
+                            )
+                            FilterChip(
+                                selected = cfg.scopeHistory,
+                                onClick = { onConfigChange(cfg.copy(scopeHistory = !cfg.scopeHistory)) },
+                                label = { Text("历史记录", fontSize = 12.sp) },
+                                shape = RoundedCornerShape(10.dp),
+                            )
+                            FilterChip(
+                                selected = cfg.scopePlayer,
+                                onClick = { onConfigChange(cfg.copy(scopePlayer = !cfg.scopePlayer)) },
+                                label = { Text("播放器设置", fontSize = 12.sp) },
+                                shape = RoundedCornerShape(10.dp),
+                            )
+                        }
 
                         OutlinedButton(
                             onClick = onTestConnection,

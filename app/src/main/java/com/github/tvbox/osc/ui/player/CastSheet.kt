@@ -5,6 +5,8 @@ package com.github.tvbox.osc.ui.player
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,13 +14,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -31,10 +41,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.tvbox.osc.R
 import com.github.tvbox.osc.dlna.CastDevice
@@ -168,93 +181,203 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
 
     PlayerDialog(onDismiss = onDismiss) {
         val dismiss = LocalPlayerSheetDismiss.current
-        SheetPanel(width = playerDim(R.dimen.vs_520)) {
-                Spacer(Modifier.height(playerDim(R.dimen.vs_24)))
-                SheetTitle(stringResource(R.string.cast_title))
-                Spacer(Modifier.height(playerDim(R.dimen.vs_15)))
-                Text(
-                    text = stringResource(R.string.cast_hint),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = playerTextSize(R.dimen.ts_18),
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
+        val colorScheme = MaterialTheme.colorScheme
+        Surface(
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .widthIn(min = 300.dp, max = 400.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            color = colorScheme.surfaceContainerHigh,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_lucide_cast),
+                            contentDescription = null,
+                            tint = colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.cast_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.cast_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = playerDim(R.dimen.vs_30)),
-                )
-                Spacer(Modifier.height(playerDim(R.dimen.vs_20)))
-                Box(
-                    Modifier
-                        .padding(horizontal = playerDim(R.dimen.vs_30))
-                        .fillMaxWidth()
-                        .height(playerDim(R.dimen.vs_200)),
+                        .heightIn(min = 156.dp, max = 260.dp),
                 ) {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(playerDim(R.dimen.vs_10))) {
-                        items(deviceList, key = { it.type.toString() + ":" + it.id }) { device ->
-                            SheetButton(
-                                text = "${device.name}  ${if (device.type == CastDevice.TYPE_DLNA) "DLNA  " else "TVBox  "}${device.id}",
-                                onClick = { castToDevice(device, dismiss) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                    if (deviceList.isNotEmpty()) {
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            items(deviceList, key = { it.type.toString() + ":" + it.id }) { device ->
+                                CastDeviceRow(
+                                    device = device,
+                                    onClick = { castToDevice(device, dismiss) },
+                                )
+                            }
                         }
-                    }
-                    if (!canScan) {
+                    } else if (!canScan) {
                         Text(
                             text = stringResource(R.string.cast_permission_hint),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = playerTextSize(R.dimen.ts_20),
-                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.align(Alignment.Center),
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(horizontal = 12.dp),
                         )
-                    } else if (deviceList.isEmpty() && !searchFinished) {
+                    } else if (!searchFinished) {
                         Column(
                             modifier = Modifier.align(Alignment.Center),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            LoadingIndicator(Modifier.size(64.dp))
-                            Spacer(Modifier.height(playerDim(R.dimen.vs_10)))
+                            LoadingIndicator(Modifier.size(48.dp))
+                            Spacer(Modifier.height(10.dp))
                             Text(
                                 text = stringResource(R.string.cast_searching),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = playerTextSize(R.dimen.ts_20),
-                                fontWeight = FontWeight.Medium,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colorScheme.onSurfaceVariant,
                             )
                         }
-                    } else if (deviceList.isEmpty() && searchFinished) {
+                    } else {
                         Text(
                             text = stringResource(R.string.cast_no_device),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = playerTextSize(R.dimen.ts_20),
-                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                             modifier = Modifier.align(Alignment.Center),
                         )
                     }
                 }
-                Spacer(Modifier.height(playerDim(R.dimen.vs_20)))
+
+                Spacer(Modifier.height(18.dp))
+
                 Row(
-                    Modifier
-                        .padding(horizontal = playerDim(R.dimen.vs_30))
-                        .fillMaxWidth()
-                        .height(playerDim(R.dimen.vs_50)),
-                    horizontalArrangement = Arrangement.spacedBy(playerDim(R.dimen.vs_20)),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    SheetButton(text = stringResource(R.string.common_refresh), onClick = {
-                        tvboxDevices = emptyList()
-                        if (PermissionHelper.isLocalNetworkGranted(context)) {
-                            applyGranted(true)
-                        } else {
-                            val act = activity
-                            if (act != null) {
-                                PermissionHelper.requestLocalNetwork(act) { granted, _ ->
-                                    applyGranted(!granted.isNullOrEmpty())
+                    OutlinedButton(
+                        onClick = dismiss,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.common_cancel))
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            tvboxDevices = emptyList()
+                            if (PermissionHelper.isLocalNetworkGranted(context)) {
+                                applyGranted(true)
+                            } else {
+                                val act = activity
+                                if (act != null) {
+                                    PermissionHelper.requestLocalNetwork(act) { granted, _ ->
+                                        applyGranted(!granted.isNullOrEmpty())
+                                    }
                                 }
                             }
-                        }
-                    }, modifier = Modifier.weight(1f))
-                    SheetButton(text = stringResource(R.string.common_cancel), onClick = dismiss, modifier = Modifier.weight(1f))
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.common_refresh))
+                    }
                 }
-                Spacer(Modifier.height(playerDim(R.dimen.vs_24)))
             }
+        }
+    }
+}
+
+@Composable
+private fun CastDeviceRow(
+    device: CastDevice,
+    onClick: () -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDlna = device.type == CastDevice.TYPE_DLNA
+    val displayName = device.name?.takeIf { it.isNotBlank() } ?: if (isDlna) "DLNA" else "TVBox"
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colorScheme.surfaceContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colorScheme.primary.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_lucide_cast),
+                    contentDescription = null,
+                    tint = colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = displayName,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = colorScheme.secondaryContainer,
+            ) {
+                Text(
+                    text = if (isDlna) "DLNA" else "TVBox",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+        }
     }
 }

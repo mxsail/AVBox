@@ -28,6 +28,7 @@ object SubtitleHelper {
     @JvmStatic
     fun setTextSize(size: Int) {
         KV.put(KVKeys.SUBTITLE_TEXT_SIZE, size)
+        SyncHooks.onPlayerSettingsChanged?.invoke()
     }
 
     @JvmStatic

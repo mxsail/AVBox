@@ -1,5 +1,12 @@
 package com.github.tvbox.osc.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +28,7 @@ import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
@@ -46,6 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -81,6 +92,7 @@ internal fun EpisodeRow(
     episodes: List<VodInfo.VodSeries>,
     playIndex: Int,
     currentFlag: String?,
+    isPlaying: Boolean = false,
 ) {
     Column(
         modifier = Modifier
@@ -90,33 +102,70 @@ internal fun EpisodeRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 10.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SectionTitleIcon(painterResource(R.drawable.ic_detail_episodes))
+            SectionTitleIcon(painterResource(R.drawable.ic_detail_episodes), size = 18.dp)
             Text(
                 text = stringResource(R.string.detail_episodes),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+            Text(
+                text = stringResource(R.string.detail_episode_count_format, episodes.size),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 8.dp),
+                    .padding(start = 6.dp),
             )
-            PillAction(
-                iconRes = if (info.reverseSort) {
-                    R.drawable.ic_episode_order_asc
-                } else {
-                    R.drawable.ic_episode_reverse
-                },
-                text = stringResource(if (info.reverseSort) R.string.detail_order_asc else R.string.detail_order_desc),
-                onClick = { vm.toggleReverse() },
-            )
-            Spacer(Modifier.width(2.dp))
-            PillAction(
-                iconRes = R.drawable.ic_episode_grid_all,
-                text = stringResource(R.string.common_all),
-                onClick = { vm.showEpisodeSheet() },
-            )
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clickable(onClick = { vm.toggleReverse() })
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(if (info.reverseSort) R.string.detail_order_asc else R.string.detail_order_desc),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    painter = painterResource(R.drawable.ic_sort_18),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .clickable(onClick = { vm.showEpisodeSheet() })
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.common_all),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Spacer(Modifier.width(2.dp))
+                Icon(
+                    painter = painterResource(R.drawable.ic_expand_all_18),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
         }
         val listState = rememberLazyListState()
         var prevReverseSort by remember { mutableStateOf(info.reverseSort) }
@@ -159,14 +208,15 @@ internal fun EpisodeRow(
                         episodeNumber = episodeNumbers.getOrNull(index)?.takeIf { it > 0 } ?: (index + 1),
                         episode = episodeMeta?.getOrNull(index),
                         selected = index == playIndex,
+                        isPlaying = index == playIndex && isPlaying,
                         onClick = { vm.onEpisodeClick(index) },
                     )
                 } else {
                     EpisodeNameCard(
                         name = ep.name ?: (index + 1).toString(),
                         selected = index == playIndex,
+                        isPlaying = index == playIndex && isPlaying,
                         onClick = { vm.onEpisodeClick(index) },
-                        modifier = Modifier.fillParentMaxWidth(),
                     )
                 }
             }
@@ -389,6 +439,7 @@ private fun EpisodeCard(
     episodeNumber: Int,
     episode: TmdbEpisode?,
     selected: Boolean,
+    isPlaying: Boolean,
     onClick: () -> Unit,
 ) {
     val stillPath = episode?.stillPath.orEmpty()
@@ -433,6 +484,23 @@ private fun EpisodeCard(
                     .background(Color.Black.copy(alpha = 0.55f))
                     .padding(horizontal = 7.dp, vertical = 1.dp),
             )
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.88f))
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EqualizerIndicator(
+                        isPlaying = isPlaying,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
+            }
         }
         Text(
             text = title,
@@ -453,61 +521,127 @@ private fun EpisodeCard(
 private fun EpisodeNameCard(
     name: String,
     selected: Boolean,
+    isPlaying: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val cardModifier = if (name.length <= 4) {
+        modifier.width(68.dp)
+    } else {
+        modifier.widthIn(min = 68.dp, max = 135.dp)
+    }
+    val shape = RoundedCornerShape(12.dp)
+    val containerColor = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+    }
     Box(
-        modifier = modifier
-            .detailGlass(shape)
-            .then(
-                if (selected) {
-                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, shape)
-                } else {
-                    Modifier
-                },
-            )
+        modifier = cardModifier
+            .height(38.dp)
+            .clip(shape)
+            .background(containerColor)
+            .border(1.dp, borderColor, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
-            maxLines = Int.MAX_VALUE,
-            softWrap = true,
-            textAlign = TextAlign.Center,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (selected) {
+                EqualizerIndicator(
+                    isPlaying = isPlaying,
+                    color = contentColor,
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .size(12.dp),
+                )
+            }
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                fontSize = 12.5.sp,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
 @Composable
-private fun PillAction(iconRes: Int, text: String, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(16.dp),
+private fun EqualizerIndicator(
+    isPlaying: Boolean,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    if (!isPlaying) {
+        Row(
+            modifier = modifier,
+            horizontalArrangement = Arrangement.spacedBy(1.5.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Box(Modifier.width(2.5.dp).height(5.dp).clip(RoundedCornerShape(1.dp)).background(color))
+            Box(Modifier.width(2.5.dp).height(10.dp).clip(RoundedCornerShape(1.dp)).background(color))
+            Box(Modifier.width(2.5.dp).height(6.dp).clip(RoundedCornerShape(1.dp)).background(color))
+        }
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "equalizer")
+        val anim1 by infiniteTransition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(450, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "bar1",
         )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 4.dp),
+        val anim2 by infiniteTransition.animateFloat(
+            initialValue = 0.85f,
+            targetValue = 0.25f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(360, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "bar2",
         )
+        val anim3 by infiniteTransition.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 0.95f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(520, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "bar3",
+        )
+        Canvas(modifier = modifier) {
+            val barWidth = (size.width - 3.dp.toPx()) / 3f
+            val corner = CornerRadius(1.dp.toPx(), 1.dp.toPx())
+            listOf(anim1, anim2, anim3).forEachIndexed { idx, ratio ->
+                val h = size.height * ratio
+                val x = idx * (barWidth + 1.5.dp.toPx())
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(x, size.height - h),
+                    size = Size(barWidth, h),
+                    cornerRadius = corner,
+                )
+            }
+        }
     }
 }
 

@@ -14,7 +14,6 @@ internal data class DetailPlaybackPlan(
     val startPlayback: Boolean,
     val enterFullScreen: Boolean,
     val stopPlayback: Boolean,
-    val enterInline: Boolean = false,
 )
 
 internal object DetailPlaybackPolicy {
@@ -22,27 +21,27 @@ internal object DetailPlaybackPolicy {
     fun plan(
         entry: DetailPlaybackEntry,
         resumable: Boolean = false,
-        inlineMode: Boolean = false,
     ): DetailPlaybackPlan = when (entry) {
         DetailPlaybackEntry.PlayCapsule,
         DetailPlaybackEntry.Episode -> DetailPlaybackPlan(
             startPlayback = true,
-            enterFullScreen = !inlineMode,
+            enterFullScreen = false,
             stopPlayback = false,
-            enterInline = inlineMode,
         )
 
         DetailPlaybackEntry.SwitchRollback,
-        DetailPlaybackEntry.MusicReturn -> DetailPlaybackPlan(startPlayback = resumable, enterFullScreen = false, stopPlayback = false)
+        DetailPlaybackEntry.MusicReturn -> DetailPlaybackPlan(
+            startPlayback = resumable,
+            enterFullScreen = false,
+            stopPlayback = false,
+        )
 
         DetailPlaybackEntry.Line,
-        DetailPlaybackEntry.Cast -> DetailPlaybackPlan(startPlayback = false, enterFullScreen = false, stopPlayback = false)
-
+        DetailPlaybackEntry.Cast,
         DetailPlaybackEntry.ExitFullscreen -> DetailPlaybackPlan(
             startPlayback = false,
             enterFullScreen = false,
-            stopPlayback = !inlineMode,
-            enterInline = inlineMode,
+            stopPlayback = false,
         )
     }
 }

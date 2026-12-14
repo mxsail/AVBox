@@ -1,5 +1,6 @@
 package com.github.tvbox.osc.ui.components
 
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.tvbox.osc.R
 import com.github.tvbox.osc.bean.VodInfo
+import com.github.tvbox.osc.ui.theme.LiquidGlassState
 import com.kyant.backdrop.Backdrop
 
 /**
@@ -127,9 +129,12 @@ fun LastViewedTip(
                         .padding(start = 6.dp, end = 8.dp),
                 )
 
+                val glassActive = backdrop != null &&
+                    (LiquidGlassState.config.navbarEnabled || LiquidGlassState.config.controlsEnabled) &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 Surface(
                     shape = RoundedCornerShape(13.dp),
-                    color = colorScheme.primary,
+                    color = if (glassActive) colorScheme.primary.copy(alpha = 0.85f) else colorScheme.primary,
                     contentColor = colorScheme.onPrimary,
                     modifier = Modifier
                         .height(26.dp)

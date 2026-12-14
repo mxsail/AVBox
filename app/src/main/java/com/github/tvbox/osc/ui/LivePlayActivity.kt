@@ -68,6 +68,11 @@ class LivePlayActivity : BaseActivity() {
         session.onPause()
     }
 
+    override fun onStop() {
+        super.onStop()
+        session.onStop()
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         session.onConfigurationChanged(newConfig)

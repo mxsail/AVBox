@@ -21,6 +21,8 @@ import com.github.tvbox.osc.sourcedata.SourceViewModel
 import com.github.tvbox.osc.util.AppContextHolder
 import com.github.tvbox.osc.api.TmdbApi
 import com.github.tvbox.osc.api.TmdbPoster
+import com.github.tvbox.osc.local.LOCAL_SOURCE_KEY
+import com.github.tvbox.osc.local.LocalVideoRepository
 import com.github.tvbox.osc.bean.TmdbDetail
 import com.github.tvbox.osc.bean.TmdbEpisode
 import com.github.tvbox.osc.bean.TmdbPerson
@@ -101,8 +103,6 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     val enteringFullscreen = _enteringFullscreen.asStateFlow()
     private val _exitingFullscreen = MutableStateFlow(false)
     val exitingFullscreen = _exitingFullscreen.asStateFlow()
-    private val _inlinePlaying = MutableStateFlow(false)
-    val inlinePlaying = _inlinePlaying.asStateFlow()
     private val _playSignal = MutableStateFlow(0)
     val playSignal = _playSignal.asStateFlow()
     private val _collected = MutableStateFlow(false)
@@ -129,7 +129,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         TmdbApi.parseSeasonHint(name) ?: TmdbApi.parseSeasonHint(flag)
 
     fun ensureTmdbDetail(name: String?, altName: String?, year: Int) {
-        if (name.isNullOrBlank()) {
+        if (isLocalMode() || name.isNullOrBlank()) {
             _tmdbDetail.value = null
             tmdbDetailKey = null
             return
@@ -149,7 +149,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     fun ensureTmdbLogo(title: String?, altTitle: String?, year: Int) {
-        if (title.isNullOrBlank()) {
+        if (isLocalMode() || title.isNullOrBlank()) {
             _tmdbLogoPath.value = null
             tmdbLogoKey = null
             return
@@ -176,7 +176,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         seasonHint: Int?,
         sourceOrder: List<Int>,
     ) {
-        if (name.isNullOrBlank() || episodeCount <= 0) {
+        if (isLocalMode() || name.isNullOrBlank() || episodeCount <= 0) {
             _tmdbEpisodeMeta.value = null
             tmdbEpisodeMetaKey = null
             return
@@ -221,7 +221,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         cached: (String, Int, String?) -> List<String>?,
         resolve: suspend (String, Int, String?) -> List<String>,
     ) {
-        if (title.isNullOrBlank()) {
+        if (isLocalMode() || title.isNullOrBlank()) {
             target.value = null
             return
         }
@@ -266,7 +266,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
 
     fun ensureTmdbPosterPath(title: String?, altTitle: String?, year: Int) {
         val key = listOf(title, altTitle, year, TmdbImages.configEpoch.value)
-        if (title.isNullOrBlank() || !TmdbImages.isActive()) {
+        if (isLocalMode() || title.isNullOrBlank() || !TmdbImages.isActive()) {
             _tmdbPosterPath.value = TmdbPosterPathState(key, "")
             return
         }
@@ -445,18 +445,57 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     private fun parseTarget(intent: Intent?): DetailNavStack.Target? {
+        if (intent?.action == Intent.ACTION_VIEW) {
+            val uri = intent.data ?: return null
+            val uriStr = uri.toString()
+            val ctx = AppContextHolder.context()
+            val name = if (ctx != null) {
+                LocalVideoRepository.resolveDisplayName(ctx, uri).ifBlank { str(R.string.local_video_title) }
+            } else {
+                uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: ""
+            }
+            return DetailNavStack.Target(
+                vodId = uriStr,
+                sourceKey = LOCAL_SOURCE_KEY,
+                title = name,
+                picture = "",
+                fromCollect = false,
+                directInline = false,
+                localMode = true,
+                localPersistHistory = false,
+                localFolderName = str(R.string.local_video_title),
+                localEpisodeNames = listOf(name),
+                localEpisodeUris = listOf(uriStr),
+                localPlayIndex = 0,
+                directFullScreen = true,
+            )
+        }
         val bundle = intent?.extras ?: return null
+        val key = bundle.getString("sourceKey", "").orEmpty()
+        val isLocal = bundle.getBoolean("localMode", false) || key == LOCAL_SOURCE_KEY
         return DetailNavStack.Target(
             vodId = bundle.getString("id", "").orEmpty(),
-            sourceKey = bundle.getString("sourceKey", "").orEmpty(),
+            sourceKey = key,
             title = bundle.getString("title", "").orEmpty(),
             picture = bundle.getString("picture", "").orEmpty(),
             fromCollect = bundle.getBoolean("collect", false),
             directInline = bundle.getBoolean("directInline", false),
+            localMode = isLocal,
+            localPersistHistory = bundle.getBoolean("localPersistHistory", true),
+            localFolderName = bundle.getString("localFolderName", "").orEmpty(),
+            localEpisodeNames = bundle.getStringArrayList("localEpisodeNames").orEmpty(),
+            localEpisodeUris = bundle.getStringArrayList("localEpisodeUris").orEmpty(),
+            localPlayIndex = bundle.getInt("localPlayIndex", 0),
+            directFullScreen = bundle.getBoolean("directFullScreen", isLocal),
         )
     }
 
     private var directInlinePending = false
+    private var directFullScreenPending = false
+    private var localModePending = false
+    private var localPersistHistory = true
+
+    fun isLocalMode(): Boolean = sourceKey == LOCAL_SOURCE_KEY || localModePending
 
     private fun applyTarget(target: DetailNavStack.Target) {
         cancelInFlightContent()
@@ -465,11 +504,82 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         sendCommand(PlaybackCommand.SetEpisodeSheetOpen(false))
         fromCollect = target.fromCollect
         directInlinePending = target.directInline
+        directFullScreenPending = target.directFullScreen
+        localModePending = target.localMode || target.sourceKey == LOCAL_SOURCE_KEY
+        localPersistHistory = target.localPersistHistory
         vodName = target.title
         vodPicture = target.picture
-        loadDetail(target.vodId, target.sourceKey)
-        AppLog.i("echo-detail-open collect=$fromCollect key=$sourceKey id=$vodId")
-        if (vodName.isNotEmpty()) startSourceSearch()
+        if (localModePending) {
+            loadLocalDetail(target)
+        } else {
+            loadDetail(target.vodId, target.sourceKey)
+            AppLog.i("echo-detail-open collect=$fromCollect key=$sourceKey id=$vodId")
+            if (vodName.isNotEmpty()) startSourceSearch()
+        }
+    }
+
+    private fun loadLocalDetail(target: DetailNavStack.Target) {
+        val requestToken = nextDetailRequestToken()
+        vodId = target.vodId
+        sourceKey = LOCAL_SOURCE_KEY
+        firstsourceKey = LOCAL_SOURCE_KEY
+        usedSourceKeys.add(LOCAL_SOURCE_KEY)
+        _pageState.value = PageState.Loading
+
+        viewModelScope.launch {
+            val ctx = AppContextHolder.context()
+            val targetUri = target.localEpisodeUris.getOrNull(target.localPlayIndex) ?: target.vodId
+            val readable = if (ctx != null) {
+                LocalVideoRepository.isUriReadable(ctx, targetUri)
+            } else {
+                true
+            }
+            if (requestToken != detailRequestToken) return@launch
+            if (!readable) {
+                _toastEvent.tryEmit(str(R.string.local_video_file_missing))
+                _finishEvent.tryEmit(Unit)
+                return@launch
+            }
+            val flagName = target.localFolderName.ifBlank { str(R.string.local_video_title) }
+            val seriesList = ArrayList<VodInfo.VodSeries>()
+            if (target.localEpisodeUris.isNotEmpty()) {
+                target.localEpisodeUris.forEachIndexed { idx, uri ->
+                    val epName = target.localEpisodeNames.getOrNull(idx).orEmpty().ifBlank {
+                        str(R.string.local_video_title)
+                    }
+                    seriesList.add(VodInfo.VodSeries(epName, uri))
+                }
+            } else {
+                seriesList.add(VodInfo.VodSeries(target.title.ifBlank { str(R.string.local_video_title) }, target.vodId))
+            }
+            val safeIndex = target.localPlayIndex.coerceIn(0, (seriesList.size - 1).coerceAtLeast(0))
+            val record = if (target.localPersistHistory && !HistoryHelper.isIncognito()) {
+                withContext(Dispatchers.IO) {
+                    AppGraph.historyRepository.getVodInfo(LOCAL_SOURCE_KEY, target.vodId)
+                }
+            } else {
+                null
+            }
+            if (requestToken != detailRequestToken) return@launch
+            val seriesMap = LinkedHashMap<String?, MutableList<VodInfo.VodSeries>>()
+            seriesMap[flagName] = seriesList
+            val info = VodInfo(
+                id = target.vodId,
+                name = target.title.ifBlank { seriesList[safeIndex].name },
+                pic = target.picture,
+                sourceKey = LOCAL_SOURCE_KEY,
+                sourceName = str(R.string.local_video_title),
+                seriesFlags = arrayListOf(VodInfo.VodSeriesFlag(flagName)),
+                seriesMap = seriesMap,
+                playFlag = flagName,
+                playIndex = safeIndex,
+                playNote = seriesList[safeIndex].name.orEmpty(),
+                playerCfg = record?.playerCfg.orEmpty(),
+            )
+            publishVodInfo(info)
+            _pageState.value = PageState.Ready
+            bumpRevision()
+        }
     }
 
     private fun cancelInFlightContent() {
@@ -493,7 +603,6 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         _qualityOptions.value = emptyList()
         _qualitySelected.value = 0
         _episodeSheet.value = false
-        _inlinePlaying.value = false
         _pageState.value = PageState.Loading
         fallbackEpisode = null
         fallbackEpisodeIndex = -1
@@ -516,11 +625,12 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
             enterFullscreen()
             return
         }
+        if (!requested && isLocalMode()) {
+            _finishEvent.tryEmit(Unit)
+            return
+        }
         val next = DetailFullScreenSlide.exit(slideState()) ?: return
         applySlideState(next)
-        if (UiSettingsState.config.detailPlayMode != KVKeys.DETAIL_PLAY_MODE_INLINE) {
-            Thunder.cancelPendingParse()
-        }
         _rotating.value = DetailPlaybackCommands.exitFullScreenState(facts).second
     }
 
@@ -552,10 +662,20 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         applyPlaybackEntry(entry)
     }
 
-    internal fun enterInlineFromPreload() {
-        if (UiSettingsState.config.detailPlayMode == KVKeys.DETAIL_PLAY_MODE_INLINE) {
-            _inlinePlaying.value = true
+    internal fun consumeDirectFullScreenIfPending(): Boolean {
+        if (!directFullScreenPending) return false
+        directFullScreenPending = false
+        val list = vodInfo?.seriesMap?.get(vodInfo?.playFlag)
+        if (list.isNullOrEmpty()) return false
+        if (isLocalMode()) {
+            _fullScreen.value = true
+            _enteringFullscreen.value = false
+            _exitingFullscreen.value = false
+        } else {
+            enterFullscreen()
         }
+        _playSignal.value += 1
+        return true
     }
 
     internal fun consumeDirectInlineIfPending(): Boolean {
@@ -563,15 +683,12 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         directInlinePending = false
         val list = vodInfo?.seriesMap?.get(vodInfo?.playFlag)
         if (list.isNullOrEmpty()) return false
-        _inlinePlaying.value = true
         _playSignal.value += 1
         return true
     }
 
     internal fun applyPlaybackEntry(entry: DetailPlaybackEntry, resumable: Boolean = false) {
-        val inlineMode = UiSettingsState.config.detailPlayMode == KVKeys.DETAIL_PLAY_MODE_INLINE
-        val plan = DetailPlaybackPolicy.plan(entry, resumable, inlineMode)
-        if (plan.enterInline) _inlinePlaying.value = true
+        val plan = DetailPlaybackPolicy.plan(entry, resumable)
         if (plan.enterFullScreen) enterFullscreen()
         if (plan.startPlayback) _playSignal.value += 1
     }
@@ -1281,6 +1398,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     private fun insertVod() {
+        if (isLocalMode() && !localPersistHistory) return
         val info = vodInfo ?: return
         EpisodeTotals.putFromVod(info)
         HistoryWriter.write(firstsourceKey, info.copy(playNote = playNoteOf(info, info.playFlag, info.playIndex)))

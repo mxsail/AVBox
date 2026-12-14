@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -125,9 +123,10 @@ fun PlayerBottomBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 8.dp),
-                size = playerDim(R.dimen.vs_70),
-                iconSize = playerDim(R.dimen.vs_50),
+                size = TopBarActionSize,
+                iconSize = TopBarActionIconSize,
                 spread = true,
+                showCast = state.castVisible,
             )
         }
 
@@ -159,16 +158,16 @@ fun PlayerBottomBar(
                 )
                 Box(
                     modifier = Modifier
-                        .padding(start = 6.dp)
-                        .size(32.dp)
+                        .padding(start = 4.dp)
+                        .size(TopBarActionSize)
                         .playerPressEffect(onTap = actions::onFullScreenClicked),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Fullscreen,
+                        painter = painterResource(R.drawable.ic_lucide_maximize),
                         contentDescription = "全屏",
                         tint = Color.White,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(TopBarActionIconSize),
                     )
                 }
             }
@@ -178,7 +177,6 @@ fun PlayerBottomBar(
             PlayerActionRow(
                 state = state,
                 actions = actions,
-                modifier = Modifier.padding(top = 6.dp),
             )
         }
 
@@ -219,95 +217,105 @@ private fun PlayerActionRow(
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
-    val actionBox = playerDim(R.dimen.vs_70)
-    val actionIcon = playerDim(R.dimen.vs_50)
+    val isLandscapeFull = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE && !state.previewMode
+    val actionBox = TopBarActionSize
+    val actionIcon = if (isLandscapeFull) 22.dp else TopBarActionIconSize
     Row(
         modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayerTransportRow(state = state, actions = actions, modifier = Modifier.weight(1f))
+        PlayerTransportRow(
+            state = state,
+            actions = actions,
+            box = actionBox,
+            iconSize = actionIcon,
+            modifier = Modifier.weight(1f),
+        )
         Row(
             horizontalArrangement = Arrangement.spacedBy(playerDim(R.dimen.vs_12)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TransportButton(
-                iconRes = R.drawable.player_ic_menu_episodes,
+                iconRes = R.drawable.ic_lucide_square_list,
                 contentDescription = stringResource(R.string.detail_episodes),
                 box = actionBox,
                 iconSize = actionIcon,
                 onClick = actions::onEpisodeClicked,
             )
-            TransportButton(
-                iconRes = R.drawable.player_ic_params,
-                contentDescription = stringResource(R.string.player_menu_more),
-                box = actionBox,
-                iconSize = actionIcon,
-                onClick = actions::onParamsClicked,
-            )
+            if (isLandscapeFull) {
+                TransportButton(
+                    iconRes = R.drawable.ic_lucide_minimize,
+                    contentDescription = stringResource(R.string.live_exit_fullscreen),
+                    box = actionBox,
+                    iconSize = actionIcon,
+                    onClick = actions::onBackClicked,
+                )
+            } else {
+                TransportButton(
+                    iconRes = R.drawable.ic_lucide_settings,
+                    contentDescription = stringResource(R.string.player_menu_more),
+                    box = actionBox,
+                    iconSize = actionIcon,
+                    onClick = actions::onParamsClicked,
+                )
+            }
         }
     }
 }
 
-private const val TRANSPORT_COUNT = 5
-
 internal const val TRANSPORT_PLAY_PAUSE_TAG = "playerTransportPlayPause"
-
-private const val TRANSPORT_SIDE_RATIO = 5f / 7f
 
 @Composable
 private fun PlayerTransportRow(
     state: PlayerUiState,
     actions: PlayerActions,
+    box: Dp,
+    iconSize: Dp,
     modifier: Modifier = Modifier,
 ) {
     val gap = playerDim(R.dimen.vs_12)
-    val preferred = playerDim(R.dimen.vs_70)
-    BoxWithConstraints(modifier) {
-        val box = minOf(preferred, (maxWidth - gap * (TRANSPORT_COUNT - 1)) / TRANSPORT_COUNT)
-            .coerceAtLeast(1.dp)
-        val sideIcon = box * TRANSPORT_SIDE_RATIO
-        val playing = state.playbackActive
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(gap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TransportButton(
-                iconRes = R.drawable.player_ic_replay_10,
-                contentDescription = stringResource(R.string.player_seek_back),
-                box = box,
-                iconSize = sideIcon,
-                onClick = { actions.onSeekRelative(-SEEK_STEP_MS) },
-            )
-            TransportButton(
-                iconRes = if (playing) R.drawable.ic_lucide_pause else R.drawable.ic_lucide_play,
-                contentDescription = stringResource(if (playing) R.string.common_pause else R.string.common_play),
-                box = 40.dp,
-                iconSize = 18.dp,
-                testTag = TRANSPORT_PLAY_PAUSE_TAG,
-                onClick = actions::onPlayPauseClicked,
-            )
-            TransportButton(
-                iconRes = R.drawable.player_ic_forward_10,
-                contentDescription = stringResource(R.string.player_seek_forward),
-                box = box,
-                iconSize = sideIcon,
-                onClick = { actions.onSeekRelative(SEEK_STEP_MS) },
-            )
-            TransportButton(
-                iconRes = R.drawable.ic_lucide_skip_back,
-                contentDescription = stringResource(R.string.player_prev_episode),
-                box = 40.dp,
-                iconSize = 18.dp,
-                onClick = actions::onPreClicked,
-            )
-            TransportButton(
-                iconRes = R.drawable.ic_lucide_skip_forward,
-                contentDescription = stringResource(R.string.player_next_episode),
-                box = 40.dp,
-                iconSize = 18.dp,
-                onClick = actions::onNextClicked,
-            )
-        }
+    val playing = state.playbackActive
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(gap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TransportButton(
+            iconRes = R.drawable.ic_lucide_rotate_ccw_10,
+            contentDescription = stringResource(R.string.player_seek_back),
+            box = box,
+            iconSize = iconSize,
+            onClick = { actions.onSeekRelative(-SEEK_STEP_MS) },
+        )
+        TransportButton(
+            iconRes = if (playing) R.drawable.ic_lucide_pause else R.drawable.ic_lucide_play,
+            contentDescription = stringResource(if (playing) R.string.common_pause else R.string.common_play),
+            box = box,
+            iconSize = iconSize,
+            testTag = TRANSPORT_PLAY_PAUSE_TAG,
+            onClick = actions::onPlayPauseClicked,
+        )
+        TransportButton(
+            iconRes = R.drawable.ic_lucide_rotate_cw_10,
+            contentDescription = stringResource(R.string.player_seek_forward),
+            box = box,
+            iconSize = iconSize,
+            onClick = { actions.onSeekRelative(SEEK_STEP_MS) },
+        )
+        TransportButton(
+            iconRes = R.drawable.ic_lucide_skip_back,
+            contentDescription = stringResource(R.string.player_prev_episode),
+            box = box,
+            iconSize = iconSize,
+            onClick = actions::onPreClicked,
+        )
+        TransportButton(
+            iconRes = R.drawable.ic_lucide_skip_forward,
+            contentDescription = stringResource(R.string.player_next_episode),
+            box = box,
+            iconSize = iconSize,
+            onClick = actions::onNextClicked,
+        )
     }
 }
 

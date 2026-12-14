@@ -1,6 +1,7 @@
 package com.github.tvbox.osc.data
 
 import com.github.tvbox.osc.bean.VodInfo
+import com.github.tvbox.osc.util.SyncHooks
 import kotlinx.coroutines.flow.Flow
 
 interface CollectRepository {
@@ -51,10 +52,15 @@ internal class RoomCollectRepository(
         record.name = vodInfo.name
         record.pic = vodInfo.pic
         dao.insert(record)
+        SyncHooks.onCollectUpsert?.invoke(sourceKey ?: "", vodInfo.id ?: "", vodInfo.name, vodInfo.pic, record.updateTime)
     }
 
     override suspend fun deleteVodCollect(id: Int) {
+        val existing = collects().getVodCollect(id)
         collects().delete(id)
+        if (existing != null) {
+            SyncHooks.onCollectDelete?.invoke(existing.sourceKey ?: "", existing.vodId ?: "")
+        }
     }
 
     override suspend fun deleteVodCollect(sourceKey: String?, vodInfo: VodInfo) {
@@ -62,10 +68,12 @@ internal class RoomCollectRepository(
         val record = dao.getVodCollect(CurrentSubscription.cid(), sourceKey, vodInfo.id)
         if (record != null) {
             dao.delete(record)
+            SyncHooks.onCollectDelete?.invoke(sourceKey ?: "", vodInfo.id ?: "")
         }
     }
 
     override suspend fun deleteVodCollectAll() {
         collects().deleteAll()
+        SyncHooks.onCollectClear?.invoke()
     }
 }

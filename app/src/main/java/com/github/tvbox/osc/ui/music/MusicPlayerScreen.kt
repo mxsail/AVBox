@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,9 +40,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.annotation.DrawableRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +85,7 @@ import com.github.tvbox.osc.ui.player.CastSheet
 import com.github.tvbox.osc.ui.components.AVBoxBottomSheet
 import com.github.tvbox.osc.ui.components.ImagePalette
 import com.github.tvbox.osc.ui.components.LocalTopBarGlassBackdrop
+import com.github.tvbox.osc.ui.components.appTopBarInsets
 import com.github.tvbox.osc.ui.components.PosterBackdrop
 import com.github.tvbox.osc.ui.components.ScallopShape
 import com.github.tvbox.osc.ui.components.TopBarActionBox
@@ -134,7 +132,7 @@ fun MusicPlayerScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
+                    .windowInsetsPadding(appTopBarInsets())
                     .navigationBarsPadding(),
             ) {
                 CompositionLocalProvider(LocalTopBarGlassBackdrop provides backdrop) {
@@ -262,7 +260,7 @@ fun MusicPlayerScreen(
                             )
                             if (current) {
                                 Icon(
-                                    imageVector = Icons.Filled.PlayArrow,
+                                    painter = painterResource(R.drawable.ic_lucide_play),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp),
@@ -293,7 +291,7 @@ private fun MusicTopBar(sourceName: String, onBack: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TopBarActionBox(R.drawable.ic_arrow_left, stringResource(R.string.common_back), onClick = onBack)
+        TopBarActionBox(R.drawable.ic_lucide_chevron_left, stringResource(R.string.common_back), onClick = onBack)
         if (sourceName.isNotEmpty()) {
             Spacer(Modifier.weight(1f))
             MusicSourcePill(sourceName)
@@ -331,9 +329,9 @@ private fun MusicBottomActions(
     onOpenQueue: () -> Unit,
 ) {
     val modeIcon = when (playMode) {
-        MusicPlayMode.SINGLE -> R.drawable.ic_repeat_one
-        MusicPlayMode.LIST -> R.drawable.ic_repeat
-        MusicPlayMode.ORDER -> R.drawable.ic_order_play
+        MusicPlayMode.SINGLE -> R.drawable.ic_lucide_repeat_1
+        MusicPlayMode.LIST -> R.drawable.ic_lucide_repeat
+        MusicPlayMode.ORDER -> R.drawable.ic_lucide_list_ordered
     }
     val segmentCount = 4
     Box(
@@ -364,7 +362,7 @@ private fun MusicBottomActions(
                     modifier = Modifier.weight(1f),
                 )
                 BottomActionItem(
-                    iconRes = if (collected) R.drawable.ic_tab_collect_filled else R.drawable.ic_tab_collect,
+                    iconRes = if (collected) R.drawable.ic_lucide_star_filled else R.drawable.ic_lucide_star,
                     label = stringResource(if (collected) R.string.detail_uncollect else R.string.common_collect),
                     active = collected,
                     activeColor = MaterialTheme.colorScheme.tertiary,
@@ -374,7 +372,7 @@ private fun MusicBottomActions(
                     modifier = Modifier.weight(1f),
                 )
                 BottomActionItem(
-                    iconRes = R.drawable.ic_detail_cast,
+                    iconRes = R.drawable.ic_lucide_cast,
                     label = stringResource(R.string.common_cast),
                     active = false,
                     activeColor = MaterialTheme.colorScheme.primary,
@@ -384,7 +382,7 @@ private fun MusicBottomActions(
                     modifier = Modifier.weight(1f),
                 )
                 BottomActionItem(
-                    iconRes = R.drawable.ic_music_queue,
+                    iconRes = R.drawable.ic_lucide_list_music,
                     label = stringResource(R.string.music_episodes),
                     active = false,
                     activeColor = MaterialTheme.colorScheme.primary,
@@ -492,7 +490,7 @@ private fun MusicCover(artwork: String, side: Dp, onSeed: (Int?) -> Unit) {
             )
         } else {
             Icon(
-                imageVector = Icons.Filled.MusicNote,
+                painter = painterResource(R.drawable.ic_lucide_music),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(72.dp),
@@ -711,7 +709,7 @@ private fun MusicControls(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ScallopControlButton(
-            iconRes = R.drawable.player_ic_prev,
+            iconRes = R.drawable.ic_lucide_skip_back,
             label = stringResource(R.string.music_previous),
             onClick = onPrevious,
         )
@@ -733,7 +731,7 @@ private fun MusicControls(
             } else {
                 Icon(
                     painter = painterResource(
-                        if (playing) R.drawable.player_ic_pause else R.drawable.player_ic_play,
+                        if (playing) R.drawable.ic_lucide_pause else R.drawable.ic_lucide_play,
                     ),
                     contentDescription = stringResource(if (playing) R.string.common_pause else R.string.common_play),
                     tint = MaterialTheme.colorScheme.onPrimary,
@@ -743,7 +741,7 @@ private fun MusicControls(
         }
         Spacer(Modifier.width(PlayToSkipGap))
         ScallopControlButton(
-            iconRes = R.drawable.player_ic_next,
+            iconRes = R.drawable.ic_lucide_skip_forward,
             label = stringResource(R.string.music_next),
             onClick = onNext,
         )

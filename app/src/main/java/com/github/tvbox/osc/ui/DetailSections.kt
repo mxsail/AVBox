@@ -39,16 +39,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.tvbox.osc.R
 
 @Composable
-internal fun SectionTitleIcon(painter: Painter) {
+internal fun SectionTitleIcon(painter: Painter, size: Dp = 22.dp) {
     Icon(
         painter = painter,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.size(22.dp),
+        modifier = Modifier.size(size),
     )
 }
 
@@ -93,7 +94,7 @@ private const val DetailGlassHighlightBottomAlpha = 0.06f
 
 @Composable
 internal fun Modifier.detailGlass(shape: Shape): Modifier {
-    if (!com.github.tvbox.osc.ui.theme.LiquidGlassState.config.controlsEnabled) {
+    if (!com.github.tvbox.osc.ui.theme.LiquidGlassState.config.navbarEnabled) {
         return this
             .clip(shape)
             .background(detailCardColor())

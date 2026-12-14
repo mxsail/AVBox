@@ -23,13 +23,18 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,10 +48,12 @@ import com.github.tvbox.osc.R
 import com.github.tvbox.osc.bean.VodInfo
 import com.github.tvbox.osc.data.EpisodeTotals
 import com.github.tvbox.osc.data.PlaybackProgress
+import com.github.tvbox.osc.local.LOCAL_SOURCE_KEY
 import com.github.tvbox.osc.ui.WindowSize
 import com.github.tvbox.osc.ui.components.LoadState
 import com.github.tvbox.osc.ui.components.LoadStateBox
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private data class HistoryContent(
     val items: List<VodInfo>,
@@ -75,6 +82,31 @@ internal fun HistoryTab(
     val placementAnim by vm.placementAnim.collectAsStateWithLifecycle()
     val incognito by vm.incognito.collectAsStateWithLifecycle()
     val nowMsState = rememberMinuteTickState()
+    val scope = rememberCoroutineScope()
+    var missingLocalItem by remember { mutableStateOf<VodInfo?>(null) }
+
+    missingLocalItem?.let { missing ->
+        AlertDialog(
+            onDismissRequest = { missingLocalItem = null },
+            title = { Text(stringResource(R.string.local_video_file_missing)) },
+            text = { Text(stringResource(R.string.local_video_missing_delete_hint)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.deleteSelected(listOf(missing))
+                        missingLocalItem = null
+                    },
+                ) {
+                    Text(stringResource(R.string.common_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { missingLocalItem = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
 
     when {
         incognito -> LoadStateBox(
@@ -158,6 +190,20 @@ internal fun HistoryTab(
                                 onClick = {
                                     if (editMode) {
                                         onToggleSelected(itemKey)
+                                    } else if (item.sourceKey == LOCAL_SOURCE_KEY) {
+                                        scope.launch {
+                                            if (vm.isLocalVideoReadable(item.id)) {
+                                                context.jumpToDetail(
+                                                    item.id,
+                                                    item.sourceKey,
+                                                    item.name,
+                                                    item.pic,
+                                                    directInline = false,
+                                                )
+                                            } else {
+                                                missingLocalItem = item
+                                            }
+                                        }
                                     } else {
                                         context.jumpToDetail(item.id, item.sourceKey, item.name, item.pic, directInline = true)
                                     }

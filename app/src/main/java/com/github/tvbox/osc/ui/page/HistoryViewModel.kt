@@ -3,11 +3,16 @@ package com.github.tvbox.osc.ui.page
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.github.tvbox.osc.R
 import com.github.tvbox.osc.api.AppBootstrap
 import com.github.tvbox.osc.api.ApiConfig
 import com.github.tvbox.osc.api.TmdbPoster
 import com.github.tvbox.osc.bean.TmdbPosterCache
 import com.github.tvbox.osc.bean.VodInfo
+import com.github.tvbox.osc.local.LOCAL_SOURCE_KEY
+import com.github.tvbox.osc.local.LocalVideoRepository
+import com.github.tvbox.osc.util.AppContextHolder
+import com.github.tvbox.osc.util.LanguageManager
 import com.github.tvbox.osc.event.UiChange
 import com.github.tvbox.osc.event.UiEvents
 import com.github.tvbox.osc.data.AppGraph
@@ -110,38 +115,26 @@ class HistoryViewModel(
         resolveJob = viewModelScope.launch(Dispatchers.IO) {
             val list = _items.value
             if (list.isEmpty()) return@launch
-            if (AppBootstrap.state.value !is AppBootstrap.Boot.Ready) return@launch
+            val bootReady = AppBootstrap.state.value is AppBootstrap.Boot.Ready
             val cache = KV.get(KVKeys.SOURCE_NAME_CACHE, HashMap<String, String>())
-            var cacheChanged = false
-            var listChanged = false
-            val resolvedItems = list.mapIndexed { position, info ->
-                val key = info.sourceKey
-                val bean = if (key.isNullOrEmpty()) null else ApiConfig.get().getSource(key)
-                val resolved = if (key.isNullOrEmpty()) {
-                    ""
-                } else {
-                    val current = bean?.name
-                    if (!current.isNullOrEmpty()) {
-                        if (cache[key] != current) {
-                            cache[key] = current
-                            cacheChanged = true
-                        }
-                        current
-                    } else {
-                        cache[key] ?: key
-                    }
-                }
-                val unavailable = !key.isNullOrEmpty() && bean == null
-                if (info.sourceName == resolved && info.sourceUnavailable == unavailable) {
-                    info
-                } else {
-                    listChanged = true
-                    info.copy(sourceName = resolved, sourceUnavailable = unavailable)
-                }
-            }
-            if (cacheChanged) KV.put(KVKeys.SOURCE_NAME_CACHE, cache)
-            if (listChanged) _items.value = resolvedItems.toList()
+            val localLabel = AppContextHolder.context()?.let {
+                LanguageManager.localized(it).getString(R.string.local_video_title)
+            }.orEmpty()
+            val result = resolveSourceItems(
+                list = list,
+                bootReady = bootReady,
+                localLabel = localLabel,
+                sourceLookup = { key -> ApiConfig.get().getSource(key)?.name },
+                cache = cache,
+            )
+            if (result.cacheChanged) KV.put(KVKeys.SOURCE_NAME_CACHE, cache)
+            if (result.listChanged) _items.value = result.items
         }
+    }
+
+    suspend fun isLocalVideoReadable(uri: String?): Boolean {
+        val ctx = AppContextHolder.context() ?: return false
+        return LocalVideoRepository.isUriReadable(ctx, uri)
     }
 
     private val _editMode = MutableStateFlow(false)
@@ -202,7 +195,59 @@ class HistoryViewModel(
         }
     }
 
+    internal data class ResolveSourceResult(
+        val items: List<VodInfo>,
+        val listChanged: Boolean,
+        val cacheChanged: Boolean,
+    )
+
     companion object {
         fun key(item: VodInfo): String = item.sourceKey + "|" + item.id
+
+        internal fun resolveSourceItems(
+            list: List<VodInfo>,
+            bootReady: Boolean,
+            localLabel: String,
+            sourceLookup: (String) -> String?,
+            cache: MutableMap<String, String>,
+        ): ResolveSourceResult {
+            var cacheChanged = false
+            var listChanged = false
+            val resolvedItems = list.map { info ->
+                val key = info.sourceKey
+                if (key == LOCAL_SOURCE_KEY) {
+                    val resolved = localLabel.ifBlank { info.sourceName }
+                    if (info.sourceName == resolved && !info.sourceUnavailable) {
+                        info
+                    } else {
+                        listChanged = true
+                        info.copy(sourceName = resolved, sourceUnavailable = false)
+                    }
+                } else if (!bootReady) {
+                    info
+                } else {
+                    val beanName = if (key.isNullOrEmpty()) null else sourceLookup(key)
+                    val resolved = if (key.isNullOrEmpty()) {
+                        ""
+                    } else if (!beanName.isNullOrEmpty()) {
+                        if (cache[key] != beanName) {
+                            cache[key] = beanName
+                            cacheChanged = true
+                        }
+                        beanName
+                    } else {
+                        cache[key] ?: key
+                    }
+                    val unavailable = !key.isNullOrEmpty() && beanName == null
+                    if (info.sourceName == resolved && info.sourceUnavailable == unavailable) {
+                        info
+                    } else {
+                        listChanged = true
+                        info.copy(sourceName = resolved, sourceUnavailable = unavailable)
+                    }
+                }
+            }
+            return ResolveSourceResult(resolvedItems, listChanged, cacheChanged)
+        }
     }
 }

@@ -3,6 +3,7 @@ package com.github.tvbox.osc.api
 import com.github.tvbox.osc.util.KVKeys
 import com.github.tvbox.osc.util.HistoryHelper
 import com.github.tvbox.osc.util.KV
+import com.github.tvbox.osc.util.SyncHooks
 
 object ConfigRepository {
 
@@ -21,6 +22,7 @@ object ConfigRepository {
             if (url != oldFollowTarget) HistoryHelper.clearLiveApiLineList()
         }
         if (!HistoryHelper.isApiLineHistory(url)) HistoryHelper.clearApiLineList()
+        SyncHooks.onContentConfigChanged?.invoke()
         return oldApi == url
     }
 
@@ -33,6 +35,7 @@ object ConfigRepository {
             if (!HistoryHelper.isLiveApiLineHistory(url)) HistoryHelper.clearLiveApiLineList()
         }
         ApiConfig.get().clearLiveHosts()
+        SyncHooks.onContentConfigChanged?.invoke()
         ApiConfig.get().invalidateLiveConfig()
     }
 }

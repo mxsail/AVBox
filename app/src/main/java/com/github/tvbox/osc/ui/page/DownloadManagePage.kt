@@ -116,7 +116,7 @@ fun DownloadManagePage(onBack: () -> Unit) {
                 Icon(
                     painter = painterResource(R.drawable.ic_lucide_settings),
                     contentDescription = stringResource(R.string.download_settings_title),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
         },

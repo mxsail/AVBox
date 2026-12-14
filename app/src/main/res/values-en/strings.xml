@@ -2,7 +2,7 @@
     <string name="app_name">幕界</string>
 
     <string name="settings_language">Language</string>
-    <string name="settings_group_language_layout">Language &amp; Layout</string>
+    <string name="settings_group_language_layout">Language &amp; Region</string>
     <string name="settings_collect_columns">Collect page layout</string>
     <string name="settings_collect_columns_three">Three columns</string>
     <string name="settings_collect_columns_two">Two columns</string>
@@ -343,12 +343,23 @@
     <string name="detail_line">Line</string>
     <string name="detail_line_video_count">%1$d videos</string>
     <string name="detail_episodes">Episodes</string>
+    <string name="detail_episode_count_format">%1$d episodes</string>
     <string name="detail_episodes_of">%1$s Episodes</string>
     <string name="detail_order_asc">Ascending</string>
     <string name="detail_order_desc">Descending</string>
     <string name="detail_switch_source">Switch source</string>
     <string name="detail_finding_source">Finding sources…</string>
     <string name="detail_recommend">Related</string>
+    <string name="detail_inline_download">Download</string>
+    <string name="detail_inline_collect">Collect</string>
+    <string name="detail_inline_collected">Collected</string>
+    <string name="detail_inline_follow">Follow</string>
+    <string name="detail_inline_followed">Followed</string>
+    <string name="detail_director_format">Director: %1$s</string>
+    <string name="detail_actor_format">Cast: %1$s</string>
+    <string name="detail_copy_play_url">Copy Current Play URL</string>
+    <string name="toast_play_url_copied">Play URL copied</string>
+    <string name="toast_no_play_url">No playable URL available</string>
 
     <string name="history_title">History</string>
     <string name="history_clear">Clear history</string>
@@ -370,9 +381,13 @@
     <string name="time_ago_months">%1$d months ago</string>
 
     <string name="theme_color">Theme Color</string>
-    <string name="theme_app_effects">App Effects</string>
+    <string name="theme_app_effects">Navigation &amp; Effects</string>
     <string name="theme_liquid_glass">Liquid Glass</string>
     <string name="theme_liquid_glass_hint">Liquid Glass requires Android 13 or later</string>
+    <string name="theme_frosted_glass">Frosted Glass</string>
+    <string name="theme_frosted_glass_subtitle">Apply translucent blur to top and bottom bars</string>
+    <string name="theme_frosted_glass_effects">Frosted Glass</string>
+    <string name="theme_frosted_glass_hint">Shares blur and translucency settings (Android 12+)</string>
     <string name="theme_reset">Reset</string>
     <string name="theme_nav_bar">Bottom Navigation (Liquid Glass)</string>
     <string name="theme_nav_floating">Floating navigation bar</string>
@@ -521,9 +536,6 @@
     <string name="settings_hide_status_bar_subtitle">Extends the home artwork to the top of the screen</string>
     <string name="settings_nav_animation_disable">Disable Navigation Animation</string>
     <string name="settings_nav_live_hidden">Hide Live in Navigation Bar</string>
-    <string name="settings_detail_play_mode">Detail Playback</string>
-    <string name="settings_detail_play_mode_inline">Mini Window</string>
-    <string name="settings_detail_play_mode_fullscreen">Fullscreen</string>
     <string name="settings_auto_switch_line">Auto Switch Line</string>
     <string name="settings_m3u8_purify">M3U8 Purify</string>
     <string name="settings_danmu_switch">Danmaku Switch</string>
@@ -534,10 +546,25 @@
 
     <string name="settings_group_play_picture">Engine &amp; Picture</string>
     <string name="settings_group_play_behavior">Playback Behavior</string>
-    <string name="settings_group_privacy">Privacy &amp; Interaction</string>
-    <string name="settings_group_play_search">Playback &amp; Search</string>
-    <string name="settings_group_system">System &amp; Cache</string>
+    <string name="settings_group_advanced">Advanced</string>
+    <string name="settings_group_danmu">Danmaku</string>
     <string name="settings_group_preload_cache">Preload &amp; Cache</string>
+    <string name="settings_group_privacy">Privacy</string>
+    <string name="settings_group_startup">Startup &amp; Home</string>
+    <string name="settings_group_appearance">Appearance &amp; Layout</string>
+    <string name="settings_group_interaction">Interaction</string>
+    <string name="settings_group_search">Search</string>
+    <string name="settings_group_personalize">Personalization</string>
+    <string name="settings_group_playback">Playback</string>
+    <string name="settings_group_general">General</string>
+    <string name="settings_group_app">App &amp; Data</string>
+    <string name="settings_group_network">Network</string>
+    <string name="settings_group_about">About</string>
+    <string name="settings_section_features">Common Features</string>
+    <string name="settings_section_content">Content</string>
+    <string name="settings_section_manage">Manage</string>
+    <string name="settings_detail_autoplay">Auto-play on Detail</string>
+    <string name="settings_detail_autoplay_subtitle">Shows the detail poster first, then fades into playback when ready</string>
 
     <string name="common_success">Success</string>
     <string name="common_failed">Failed</string>
@@ -698,4 +725,33 @@
     <string name="theme_nav_material">Interface Material</string>
     <string name="theme_nav_material_you">Material 3 Expressive</string>
     <string name="theme_nav_material_liquid">Liquid Glass</string>
+    <string name="local_video_title">Local Videos</string>
+    <string name="local_video_empty">No local videos found</string>
+    <string name="local_video_search_hint">Search local videos…</string>
+    <string name="local_video_folder_count">%1$d videos</string>
+    <string name="local_video_internal_storage">Internal Storage</string>
+    <string name="local_video_sort_name">Name</string>
+    <string name="local_video_sort_date">Date Modified</string>
+    <string name="local_video_sort_size">Size</string>
+    <string name="local_video_sort_asc">Ascending</string>
+    <string name="local_video_sort_desc">Descending</string>
+    <string name="local_video_permission_title">Media Permission Required</string>
+    <string name="local_video_permission_desc">Grant permission to scan and play local videos on your device.</string>
+    <string name="local_video_permission_grant">Grant Permission</string>
+    <string name="local_video_partial_access_hint">Partial media access granted; some local videos may be hidden.</string>
+    <string name="local_video_partial_access_manage">Manage Access</string>
+    <string name="local_video_partial_access_settings">Full Access</string>
+    <string name="local_video_delete_title">Delete Local Video</string>
+    <string name="local_video_delete_confirm">Delete "%1$s" from your device? This action cannot be undone.</string>
+    <string name="local_video_delete_selected_confirm">Delete %1$d selected videos from your device? This action cannot be undone.</string>
+    <string name="local_video_delete_action">Delete</string>
+    <string name="local_video_delete_success">Video deleted</string>
+    <string name="local_video_delete_failed">Failed to delete video</string>
+    <string name="local_video_file_missing">File does not exist or has been removed</string>
+    <string name="local_video_missing_delete_hint">Remove this entry from watch history?</string>
+    <string name="local_video_refresh">Refresh</string>
+    <string name="local_video_sort">Sort</string>
+    <string name="history_badge_local">Local</string>
+    <string name="history_badge_vod">VOD</string>
+    <string name="settings_system_title">System Settings</string>
 </resources>

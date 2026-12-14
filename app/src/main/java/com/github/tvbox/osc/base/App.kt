@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.os.Build
+import android.os.Bundle
 import android.os.StrictMode
 import android.os.SystemClock
 
@@ -50,6 +51,15 @@ class App : Application() {
         installStrictMode()
         bootMark("installStrictMode")
         instance = this
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) = ActivityStack.getInstance().onActivityStarted()
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = ActivityStack.getInstance().onActivityStopped()
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
         AppContextHolder.install(this)
         BootGuard.install()
         bootMark("bootGuard")
@@ -63,6 +73,7 @@ class App : Application() {
         bootMark("controlManager")
         Probe.trace("boot:appDataManager") { AppDataManager.init() }
         bootMark("appDataManager")
+        com.tvbox.sync.SyncTrigger.init(this)
         com.github.tvbox.osc.download.DownloadTaskManager.recoverOnStart()
         Probe.trace("boot:autoSize") {
             AutoSizeConfig.getInstance().setCustomFragment(true).unitsManager

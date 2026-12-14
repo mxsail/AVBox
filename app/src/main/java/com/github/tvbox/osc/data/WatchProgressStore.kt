@@ -5,6 +5,7 @@ import com.github.tvbox.osc.util.HistoryHelper
 import com.github.tvbox.osc.util.KV
 import com.github.tvbox.osc.util.AppLog
 import com.github.tvbox.osc.util.MD5
+import com.github.tvbox.osc.util.SyncHooks
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -84,8 +85,10 @@ object WatchProgressStore {
         if (WatchProgressRules.decide(positionMs, resolveDuration(owner, durationMs)) == WatchDecision.SKIP) return false
         return submit {
             if (isDiscarded(progressKey) || HistoryHelper.isIncognito()) return@submit
-            cache.save(md5(progressKey), positionMs)
+            val keyMd5 = md5(progressKey)
+            cache.save(keyMd5, positionMs)
             remember(owner, progressKey)
+            SyncHooks.onProgressUpsert?.invoke(keyMd5, positionMs, resolveDuration(owner, durationMs))
         }
     }
 
@@ -112,11 +115,13 @@ object WatchProgressStore {
     fun clear(owner: String?, progressKey: String?, discard: Boolean = false) {
         if (progressKey.isNullOrEmpty()) return
         submit {
-            cache.delete(md5(progressKey), 0L)
+            val keyMd5 = md5(progressKey)
+            cache.delete(keyMd5, 0L)
             forget(owner, progressKey)
             if (discard) {
-                synchronized(indexLock) { discardedKeys.add(md5(progressKey)) }
+                synchronized(indexLock) { discardedKeys.add(keyMd5) }
             }
+            SyncHooks.onProgressDelete?.invoke(keyMd5)
         }
     }
 

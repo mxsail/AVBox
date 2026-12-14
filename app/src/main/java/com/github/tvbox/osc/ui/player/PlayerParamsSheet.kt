@@ -74,12 +74,12 @@ internal fun PlayerParamsSheet(
                     SegmentOption(
                         label = stringResource(R.string.player_menu_params),
                         value = ParamsTab.Playback,
-                        iconPainter = painterResource(R.drawable.player_ic_params_playback),
+                        iconPainter = painterResource(R.drawable.ic_lucide_sliders_horizontal),
                     ),
                     SegmentOption(
                         label = stringResource(R.string.player_menu_picture),
                         value = ParamsTab.Picture,
-                        iconPainter = painterResource(R.drawable.player_ic_params_picture),
+                        iconPainter = painterResource(R.drawable.ic_lucide_palette),
                     ),
                 ),
                 selectedValue = tab,
@@ -111,24 +111,24 @@ private fun PlaybackParams(
     val dismissThen = LocalSheetDismissThen.current
     var danmuOpen by remember { mutableStateOf(DanmuSettingsState.config.open) }
     Column(Modifier.fillMaxWidth()) {
-        ParamsChoiceGroup(R.string.player_params_player, sheet.player, R.drawable.player_ic_params_player)
+        ParamsChoiceGroup(R.string.player_params_player, sheet.player, R.drawable.ic_lucide_monitor_play)
         ParamsGroupDivider()
-        ParamsChoiceGroup(R.string.settings_play_decode, decodeChoice, R.drawable.player_ic_params_decode)
+        ParamsChoiceGroup(R.string.settings_play_decode, decodeChoice, R.drawable.ic_lucide_cpu)
         ParamsGroupDivider()
-        ParamsSliderGroup(R.string.player_params_speed, sheet.speed, R.drawable.player_ic_params_speed)
+        ParamsSliderGroup(R.string.player_params_speed, sheet.speed, R.drawable.ic_lucide_gauge)
         ParamsGroupDivider()
         ParamsTimeGroup(sheet)
         ParamsGroupDivider()
-        ParamsChoiceGroup(R.string.live_group_scale, sheet.scale, R.drawable.player_ic_params_scale)
+        ParamsChoiceGroup(R.string.live_group_scale, sheet.scale, R.drawable.ic_lucide_maximize)
         ParamsGroupDivider()
-        ParamsGroupHeader(R.string.player_params_other, R.drawable.player_ic_params)
+        ParamsGroupHeader(R.string.player_params_other, R.drawable.ic_lucide_settings)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(playerDim(R.dimen.vs_10)),
             verticalArrangement = Arrangement.spacedBy(playerDim(R.dimen.vs_10)),
         ) {
             SheetButton(
                 text = stringResource(R.string.player_menu_danmu),
-                iconRes = R.drawable.player_ic_menu_danmu,
+                iconRes = R.drawable.ic_lucide_message_square_text,
                 onClick = {
                     dismissThen {
                         onDismiss()
@@ -139,7 +139,7 @@ private fun PlaybackParams(
             )
             SheetButton(
                 text = stringResource(R.string.player_menu_subtitle),
-                iconRes = R.drawable.player_ic_menu_subtitle,
+                iconRes = R.drawable.ic_lucide_captions,
                 onClick = {
                     dismissThen {
                         onDismiss()
@@ -150,7 +150,7 @@ private fun PlaybackParams(
             )
             SheetButton(
                 text = stringResource(R.string.player_menu_audio_track),
-                iconRes = R.drawable.player_ic_menu_audio,
+                iconRes = R.drawable.ic_lucide_audio_lines,
                 onClick = {
                     dismissThen {
                         onDismiss()
@@ -161,7 +161,7 @@ private fun PlaybackParams(
             )
             SheetButton(
                 text = stringResource(R.string.player_menu_video_track),
-                iconRes = R.drawable.player_ic_menu_video,
+                iconRes = R.drawable.ic_lucide_film,
                 onClick = {
                     dismissThen {
                         onDismiss()
@@ -174,7 +174,7 @@ private fun PlaybackParams(
         ParamsGroupDivider()
         SheetButton(
             text = stringResource(R.string.player_info),
-            iconRes = R.drawable.ic_settings_about,
+            iconRes = R.drawable.ic_lucide_info,
             selected = osdVisible,
             onClick = onToggleOsd,
             modifier = Modifier.fillMaxWidth(),
@@ -183,7 +183,7 @@ private fun PlaybackParams(
             Spacer(Modifier.height(playerDim(R.dimen.vs_30)))
             SheetButton(
                 text = stringResource(R.string.player_menu_search_danmu),
-                iconRes = R.drawable.player_ic_menu_danmu,
+                iconRes = R.drawable.ic_lucide_message_square_text,
                 onClick = {
                     dismissThen {
                         onSearch()
@@ -282,7 +282,7 @@ private fun ParamsSliderGroup(
 
 @Composable
 private fun ParamsTimeGroup(sheet: ParamsSheetState) {
-    ParamsGroupHeader(R.string.player_params_time, R.drawable.player_ic_params_time)
+    ParamsGroupHeader(R.string.player_params_time, R.drawable.ic_lucide_timer)
     val startActive = sheet.timeStartText.isNotEmpty()
     val endActive = sheet.timeEndText.isNotEmpty()
     Row(
@@ -291,21 +291,21 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
     ) {
         SheetButton(
             text = timeMarkText(sheet.timeStartText, R.string.player_time_start, R.string.player_params_set_start),
-            iconRes = R.drawable.player_ic_params_time_start,
+            iconRes = R.drawable.ic_lucide_skip_back,
             selected = startActive,
             onClick = sheet.onSetTimeStart,
             modifier = Modifier.weight(1f),
         )
         SheetButton(
             text = timeMarkText(sheet.timeEndText, R.string.player_time_end, R.string.player_params_set_end),
-            iconRes = R.drawable.player_ic_params_time_end,
+            iconRes = R.drawable.ic_lucide_skip_forward,
             selected = endActive,
             onClick = sheet.onSetTimeEnd,
             modifier = Modifier.weight(1f),
         )
         SheetActionButton(
             text = stringResource(R.string.common_clear),
-            iconRes = R.drawable.ic_delete,
+            iconRes = R.drawable.ic_lucide_trash_2,
             onClick = sheet.onResetTime,
             modifier = Modifier.weight(1f),
         )

@@ -9,6 +9,13 @@ internal class DetailNavStack {
         val picture: String,
         val fromCollect: Boolean,
         val directInline: Boolean = false,
+        val localMode: Boolean = false,
+        val localPersistHistory: Boolean = true,
+        val localFolderName: String = "",
+        val localEpisodeNames: List<String> = emptyList(),
+        val localEpisodeUris: List<String> = emptyList(),
+        val localPlayIndex: Int = 0,
+        val directFullScreen: Boolean = false,
     )
 
     private val stack = ArrayList<Target>()

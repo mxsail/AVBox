@@ -28,6 +28,8 @@ class PlayerUiState {
 
     var controlsVisible: Boolean by mutableStateOf(false)
         private set
+    var castVisible: Boolean by mutableStateOf(true)
+        private set
     var dragging: Boolean by mutableStateOf(false)
         private set
     var seekPreviewPositionMs: Long by mutableStateOf(0L)
@@ -339,6 +341,10 @@ class PlayerUiState {
 
     fun updateControlsVisible(value: Boolean) {
         controlsVisible = value
+    }
+
+    fun updateCastVisible(value: Boolean) {
+        castVisible = value
     }
 
     fun updateSpeedOld(value: Float) {

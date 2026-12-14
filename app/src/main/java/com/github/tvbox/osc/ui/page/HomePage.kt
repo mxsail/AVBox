@@ -61,12 +61,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -79,7 +77,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.tvbox.osc.R
 import com.github.tvbox.osc.bean.Movie
@@ -123,8 +121,6 @@ import com.kyant.capsule.ContinuousCapsule
 import kotlin.math.roundToInt
 
 private val HomeSourceCapsuleMaxWidth = 240.dp
-
-private const val CapsuleLogoZoom = 1.5f
 
 private val HomeTopBarControlSpacing = 8.dp
 
@@ -189,9 +185,11 @@ fun HomePage(
     )
 
     AppTopBarScaffold(
-        collapseEnabled = false,
+        collapseEnabled = true,
+        enterAlways = true,
         topBarStartInset = navStart,
-        topScrimEnabled = homeLayout != HomeSettings.HomeLayout.Horizontal,
+        topScrimEnabled = false,
+        expandedHeight = 44.dp,
         containerColor = backdropContainer,
         titleContent = {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -204,48 +202,29 @@ fun HomePage(
                             ),
                         )
                         .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.cardContainer)
-                        .heightIn(min = 40.dp)
+                        .height(34.dp)
                         .clickable {
                             vm.refreshSubscribes()
                             showSourceSheet = true
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val capsuleLogo = remember { ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground) }
-                    Box(
-                        modifier = Modifier
-                            .size(26.dp)
-                            .drawBehind {
-                                capsuleLogo?.let { drawable ->
-                                    val w = size.width
-                                    val h = size.height
-                                    drawable.setBounds(
-                                        (w / 2 - w * CapsuleLogoZoom / 2).roundToInt(),
-                                        (h / 2 - h * CapsuleLogoZoom / 2).roundToInt(),
-                                        (w / 2 + w * CapsuleLogoZoom / 2).roundToInt(),
-                                        (h / 2 + h * CapsuleLogoZoom / 2).roundToInt(),
-                                    )
-                                    drawable.draw(drawContext.canvas.nativeCanvas)
-                                }
-                            },
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = currentSource?.name?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.home_subscription_source),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         painter = painterResource(R.drawable.ic_arrow_down),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(14.dp),
                     )
                 }
             }
@@ -253,13 +232,13 @@ fun HomePage(
         actions = {
             Row(
                 modifier = Modifier
-                    .height(40.dp)
+                    .height(34.dp)
                     .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.surfaceBright),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(34.dp)
                         .clickable { showSearchSettings = true },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -267,11 +246,12 @@ fun HomePage(
                         painter = painterResource(R.drawable.ic_more_vert),
                         contentDescription = stringResource(R.string.search_settings),
                         tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(34.dp)
                         .clickable {
                             if (showTopSearch) {
                                 onOpenSearch?.invoke() ?: context.startActivity(Intent(context, SearchActivity::class.java))
@@ -285,6 +265,7 @@ fun HomePage(
                         imageVector = if (showTopSearch) Icons.Filled.Search else Icons.Filled.History,
                         contentDescription = stringResource(if (showTopSearch) R.string.common_search else R.string.settings_watch_history),
                         tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }

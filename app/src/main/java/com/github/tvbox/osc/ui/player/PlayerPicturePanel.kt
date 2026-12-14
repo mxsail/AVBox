@@ -48,7 +48,7 @@ internal fun PictureParams(state: PictureParamsState) {
             )
             Spacer(Modifier.height(playerDim(R.dimen.vs_15)))
         }
-        ParamsGroupHeader(R.string.player_picture_preset, R.drawable.player_ic_params_preset)
+        ParamsGroupHeader(R.string.player_picture_preset, R.drawable.ic_lucide_sparkles)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(playerDim(R.dimen.vs_10)),
             verticalArrangement = Arrangement.spacedBy(playerDim(R.dimen.vs_10)),
@@ -59,7 +59,7 @@ internal fun PictureParams(state: PictureParamsState) {
                     selected = state.preset == preset,
                     onClick = { state.onPresetSelected(preset) },
                     contentPadding = playerDim(R.dimen.vs_20),
-                    iconRes = if (preset == PicturePreset.Custom) R.drawable.ic_edit else null,
+                    iconRes = if (preset == PicturePreset.Custom) R.drawable.ic_lucide_pencil else null,
                 )
             }
         }
@@ -190,7 +190,7 @@ internal fun PictureParams(state: PictureParamsState) {
             SheetActionButton(
                 text = stringResource(R.string.player_picture_reset),
                 onClick = state.onReset,
-                iconRes = R.drawable.player_ic_params_reset,
+                iconRes = R.drawable.ic_lucide_rotate_ccw,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -226,7 +226,7 @@ private fun HoldCompareButton(state: PictureParamsState, modifier: Modifier = Mo
             pressed = it
             state.onCompareChanged(it)
         },
-        iconRes = R.drawable.player_ic_params_compare,
+        iconRes = R.drawable.ic_lucide_eye,
         modifier = modifier,
     )
 }

@@ -508,6 +508,7 @@ class PlayContainer(activity: Activity) : FrameLayout(activity), CustomAdapt, Pl
             }
         }
         val engineRef = engine ?: return
+        uiState().updateCastVisible(session.sourceKey() != com.github.tvbox.osc.local.LOCAL_SOURCE_KEY)
         AppLog.i(
             "echo-p2 setData: key=" + session.playbackKey()
                 + " sameOwned=" + (!scheduler.isCastPrepareOnly() && isSamePlaybackOwned(session))

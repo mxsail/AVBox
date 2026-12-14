@@ -6,6 +6,19 @@ import java.util.Stack
 
 class ActivityStack private constructor() {
 
+    @Volatile
+    private var startedCount: Int = 0
+
+    fun onActivityStarted() {
+        startedCount++
+    }
+
+    fun onActivityStopped() {
+        if (startedCount > 0) startedCount--
+    }
+
+    fun isAppInForeground(): Boolean = startedCount > 0
+
     fun addActivity(activity: Activity) {
         val stack = activityStack ?: Stack<Activity>()
         activityStack = stack

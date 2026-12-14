@@ -6,30 +6,34 @@ import android.content.res.Configuration
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,151 +42,86 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import coil3.compose.AsyncImage
 import com.github.tvbox.osc.R
 import com.github.tvbox.osc.player.core.PlayState
 import com.github.tvbox.osc.player.state.PlayerUiState
-import com.github.tvbox.osc.util.KVKeys
 import com.github.tvbox.osc.ui.player.CastSheet
-import com.github.tvbox.osc.ui.components.HomeBackdrop
-import com.github.tvbox.osc.ui.components.ImagePalette
 import com.github.tvbox.osc.ui.components.LoadState
 import com.github.tvbox.osc.ui.components.LoadStateBox
-import com.github.tvbox.osc.ui.components.LocalTopBarGlassBackdrop
-import com.github.tvbox.osc.ui.components.PosterBackdrop
 import com.github.tvbox.osc.ui.components.VodCardMenu
 import com.github.tvbox.osc.ui.components.rememberVodCardMenuState
-import com.github.tvbox.osc.ui.theme.AppThemeState
+import com.github.tvbox.osc.ui.page.jumpToSearch
 import com.github.tvbox.osc.ui.settings.UiSettingsState
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import kotlinx.coroutines.Dispatchers
+import com.github.tvbox.osc.ui.theme.AppThemeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import com.github.tvbox.osc.ui.page.jumpToSearch
 
 private const val EntrySlideDurationMs = 300
 private const val ContentSlideRatio = 0.2f
-
-private const val FlatScrollScrimAlpha = 0.45f
-
-private val FlatPageScrimStops = arrayOf(
-    0f to Color.Black.copy(alpha = 0.05f),
-    0.45f to Color.Black.copy(alpha = 0.28f),
-    0.75f to Color.Black.copy(alpha = 0.48f),
-    1f to Color.Black.copy(alpha = 0.62f),
-)
+private const val InlinePlayerMaxHeightRatio = 0.5f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val menuContext = LocalContext.current
     val pageState by vm.pageState.collectAsState()
+    val vodUi by vm.vodUi.collectAsState()
     val full by vm.fullScreen.collectAsState()
     val inPip by activity.inPipMode.collectAsState()
     val rotating by vm.rotating.collectAsState()
     val playSignal by vm.playSignal.collectAsState()
     val enteringFullscreen by vm.enteringFullscreen.collectAsState()
     val exitingFullscreen by vm.exitingFullscreen.collectAsState()
-    val inlinePlaying by vm.inlinePlaying.collectAsState()
     val vodMenu = rememberVodCardMenuState(
         lookupCollected = vm::isVideoCollected,
         onCollectToggle = vm::toggleVideoCollect,
     )
 
     val listState = rememberLazyListState()
-    val density = LocalDensity.current
-    val heroFadePx = with(density) { HeroScrollFadeDistance.roundToPx() }
-    val heroProgress by remember(listState, heroFadePx) {
-        derivedStateOf {
-            heroScrollProgress(
-                listState.firstVisibleItemIndex,
-                listState.firstVisibleItemScrollOffset,
-                heroFadePx,
-            )
-        }
-    }
-    val heroGone by remember(listState) {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 }
-    }
     val configuration = LocalConfiguration.current
-    val flatHero = flatHeroLayout(
-        configuration.smallestScreenWidthDp,
-        configuration.screenWidthDp,
-        configuration.screenHeightDp,
-    )
     val isLandscapeNow = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val fullBox = DetailFullScreenFrame.fullBox(rotating, full, isLandscapeNow)
     val inTransition = enteringFullscreen || exitingFullscreen
-    val showInlinePlayer = inlinePlaying && !fullBox && !inPip && !inTransition
-    LaunchedEffect(heroGone, flatHero, showInlinePlayer) {
-        activity.setStatusBarIconsLight(heroGone && !flatHero && !showInlinePlayer)
-    }
-    var slideWidthPx by remember { mutableFloatStateOf(0f) }
+    val isLocalMode = vm.isLocalMode()
+    val showInlineArea = !isLocalMode && pageState !is DetailViewModel.PageState.Empty
 
+    val pendingPic = vm.pendingPicture
+    val darkTheme = AppThemeState.isDark(isSystemInDarkTheme())
+
+    LaunchedEffect(showInlineArea, darkTheme) {
+        activity.setStatusBarIconsLight(!showInlineArea && !darkTheme)
+    }
+
+    var slideWidthPx by remember { mutableFloatStateOf(0f) }
+    var belowPlayerHeightPx by remember { mutableIntStateOf(0) }
     val container = activity.playContainer
     val scope = rememberCoroutineScope()
-    var backdropPic by remember { mutableStateOf("") }
-    var backdropSeed by remember { mutableStateOf<Int?>(null) }
-    val pendingPic = vm.pendingPicture
-    val backdropSource = backdropPic.ifEmpty { pendingPic }
-    val backdropSeedArgb = backdropSeed ?: HomeBackdrop.seedOf(pendingPic)
-    val darkTheme = AppThemeState.isDark(isSystemInDarkTheme()) || flatHero
-    val schemeSeed = backdropSeedArgb ?: if (flatHero) AppThemeState.config.seedArgb else null
-    val colorScheme = schemeSeed?.let { argb ->
-        remember(argb, darkTheme) {
-            AppThemeState.customScheme(argb, darkTheme, AppThemeState.config.style)
-        }
-    } ?: MaterialTheme.colorScheme
-
-    var preloadTriggered by remember { mutableStateOf(false) }
-
-    LaunchedEffect(pageState) {
-        if (pageState is DetailViewModel.PageState.Loading) {
-            backdropPic = ""
-            backdropSeed = null
-            preloadTriggered = false
-        }
-    }
+    val inlineMaxHeight = (configuration.screenHeightDp * InlinePlayerMaxHeightRatio).dp
 
     LaunchedEffect(pageState) {
         if (pageState is DetailViewModel.PageState.Ready) {
             withFrameNanos { }
             withFrameNanos { }
             activity.preheatWebView()
+            if (vm.consumeDirectFullScreenIfPending()) return@LaunchedEffect
             if (vm.consumeDirectInlineIfPending()) return@LaunchedEffect
-            val inlineAutoPlay = UiSettingsState.config.detailPlayMode == KVKeys.DETAIL_PLAY_MODE_INLINE &&
-                UiSettingsState.config.detailAutoPlay
-            if (inlineAutoPlay && !vm.inlinePlaying.value && !vm.fullScreen.value && vm.playSignal.value == 0 && !preloadTriggered) {
-                preloadTriggered = true
-                val c = activity.ensurePlayContainer()
-                activity.playCurrent()
-                while (true) {
-                    if (vm.inlinePlaying.value || vm.fullScreen.value || vm.playSignal.value > 0) break
-                    val state = c.uiState().playState
-                    if (state == PlayState.PLAYING || state == PlayState.PREPARED || state == PlayState.BUFFERED) {
-                        vm.enterInlineFromPreload()
-                        break
-                    }
-                    if (state == PlayState.ERROR || state == PlayState.COMPLETED) break
-                    delay(150)
-                }
+            if (UiSettingsState.config.detailAutoPlay && !vm.fullScreen.value && vm.playSignal.value == 0) {
+                vm.onPlayRequested(DetailPlaybackEntry.PlayCapsule)
             }
         }
     }
@@ -206,12 +145,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
 
     LaunchedEffect(playSignal) {
         if (playSignal > 0) {
-            if (preloadTriggered) {
-                preloadTriggered = false
-                activity.ensurePlaying()
-            } else {
-                activity.playCurrent()
-            }
+            activity.playCurrent()
         }
     }
 
@@ -277,138 +211,107 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
 
     LaunchedEffect(Unit) {
         vm.finishEvent.collect {
+            if (vm.isLocalMode()) activity.playContainer?.stopForExitFullscreen()
             activity.finish()
         }
     }
 
-    val pageBackdrop = rememberLayerBackdrop(onDraw = { drawContent() })
-    MaterialTheme(colorScheme = colorScheme) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .onSizeChanged { slideWidthPx = it.width.toFloat() }
-                .background(MaterialTheme.colorScheme.surface),
-        ) {
-            if (flatHero) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.fillMaxSize().layerBackdrop(pageBackdrop)) {
-                        val info = vm.vodInfo
-                        if (info != null) {
-                            DetailHeroPoster(
-                                vm = vm,
-                                title = info.name ?: "TVBox",
-                                altTitle = info.en,
-                                picture = info.pic,
-                                year = info.year,
-                                onImage = { image ->
-                                    scope.launch {
-                                        val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }
-                                        if (seed != null && backdropSeed == null) backdropSeed = seed
-                                    }
-                                },
-                                onBackdropPic = { backdropPic = it },
-                                paused = full,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Brush.verticalGradient(*FlatPageScrimStops)),
-                        )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onSizeChanged { slideWidthPx = it.width.toFloat() }
+            .background(if (isLocalMode) Color.Black else MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+            if (isLocalMode) {
+                if (pageState is DetailViewModel.PageState.Loading && !fullBox && !inPip) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        LoadingIndicator(Modifier.size(64.dp))
                     }
-                    FlatScrollScrim(progress = { heroProgress })
                 }
             } else {
-                PosterBackdrop(
-                    pic = backdropSource,
-                    onImage = { image ->
-                        scope.launch {
-                            val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }
-                            if (seed != null && backdropSeed == null) backdropSeed = seed
-                        }
-                    },
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .offset {
-                        IntOffset((-slideProgress() * slideWidthPx * ContentSlideRatio).toInt(), 0)
-                    },
-            ) {
-                if ((!fullBox && !inPip) || (exitingFullscreen && !inPip)) {
-                    when (val state = pageState) {
-                        is DetailViewModel.PageState.Loading -> {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                LoadingIndicator(Modifier.size(64.dp))
-                            }
-                        }
-
-                        is DetailViewModel.PageState.Empty -> {
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                LoadStateBox(
-                                    state = LoadState.Empty,
-                                    emptyText = state.msg ?: stringResource(R.string.detail_empty_source),
-                                    errorText = "",
-                                    retryText = "",
-                                    modifier = Modifier.weight(1f),
-                                )
-                                SourceSection(vm, currentSourceName = null)
-                            }
-                        }
-
-                        is DetailViewModel.PageState.Ready -> {
-                            CompositionLocalProvider(LocalTopBarGlassBackdrop provides pageBackdrop) {
-                                if (showInlinePlayer) {
-                                    Column(modifier = Modifier.fillMaxSize()) {
-                                        Spacer(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .statusBarsPadding()
-                                                .aspectRatio(16f / 9f),
-                                        )
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            DetailContent(
-                                                activity = activity,
-                                                vm = vm,
-                                                listState = listState,
-                                                inlinePlaying = true,
-                                                onPosterPic = { backdropPic = it },
-                                                onSeed = { argb -> if (argb != null) backdropSeed = argb },
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    DetailContent(
-                                        activity = activity,
-                                        vm = vm,
-                                        listState = listState,
-                                        inlinePlaying = false,
-                                        onPosterPic = { backdropPic = it },
-                                        onSeed = { argb -> if (argb != null) backdropSeed = argb },
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .offset {
+                            IntOffset((-slideProgress() * slideWidthPx * ContentSlideRatio).toInt(), 0)
+                        },
+                ) {
+                    if ((!fullBox && !inPip) || (exitingFullscreen && !inPip)) {
+                        when (val state = pageState) {
+                            is DetailViewModel.PageState.Loading -> {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(Color.Black)
+                                            .statusBarsPadding()
+                                            .aspectRatio(16f / 9f)
+                                            .heightIn(max = inlineMaxHeight),
                                     )
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth(),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        LoadingIndicator(Modifier.size(64.dp))
+                                    }
+                                }
+                            }
+
+                            is DetailViewModel.PageState.Empty -> {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .statusBarsPadding(),
+                                ) {
+                                    LoadStateBox(
+                                        state = LoadState.Empty,
+                                        emptyText = state.msg ?: stringResource(R.string.detail_empty_source),
+                                        errorText = "",
+                                        retryText = "",
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    SourceSection(vm, currentSourceName = null)
+                                }
+                            }
+
+                            is DetailViewModel.PageState.Ready -> {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    InlinePlayerPlaceholder(
+                                        picture = vodUi?.info?.pic?.takeIf { it.isNotBlank() } ?: pendingPic,
+                                        showPlayButton = container == null && playSignal == 0,
+                                        onPlay = { vm.onPlayRequested(DetailPlaybackEntry.PlayCapsule) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(Color.Black)
+                                            .statusBarsPadding()
+                                            .aspectRatio(16f / 9f)
+                                            .heightIn(max = inlineMaxHeight),
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .onSizeChanged { belowPlayerHeightPx = it.height },
+                                    ) {
+                                        DetailContent(
+                                            activity = activity,
+                                            vm = vm,
+                                            listState = listState,
+                                            inPip = inPip,
+                                            belowPlayerHeightPx = belowPlayerHeightPx,
+                                            isPlaying = container?.uiState()?.playState == PlayState.PLAYING,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
-                if (((!fullBox && !inPip) || (exitingFullscreen && !inPip)) && !showInlinePlayer) {
-                    DetailTopScrim(
-                        modifier = Modifier.align(Alignment.TopCenter),
-                        alpha = if (flatHero) 1f else 1f - heroProgress,
-                    )
-                }
             }
 
-            val inlinePlayerAlpha by animateFloatAsState(
-                targetValue = if (showInlinePlayer || fullBox || inTransition || inPip) 1f else 0f,
-                animationSpec = tween(durationMillis = 280),
-                label = "inlinePlayerAlpha",
-            )
             val playerContainer = container
-            if (playerContainer != null) {
+            if (playerContainer != null && (showInlineArea || fullBox || inTransition || inPip)) {
                 val playerBoxModifier = when {
                     fullBox || inTransition || inPip -> Modifier
                         .fillMaxSize()
@@ -416,16 +319,13 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                             if (inPip) IntOffset.Zero
                             else IntOffset(((1f - slideProgress()) * slideWidthPx).toInt(), 0)
                         }
-                    inlinePlaying -> Modifier
+                    else -> Modifier
                         .fillMaxWidth()
                         .background(Color.Black)
                         .statusBarsPadding()
                         .aspectRatio(16f / 9f)
+                        .heightIn(max = inlineMaxHeight)
                         .align(Alignment.TopCenter)
-                        .graphicsLayer { alpha = inlinePlayerAlpha }
-                    else -> Modifier
-                        .fillMaxSize()
-                        .offset { IntOffset(slideWidthPx.toInt(), 0) }
                 }
                 Box(modifier = playerBoxModifier) {
                     AndroidView(
@@ -454,6 +354,53 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
 
         EpisodeSheet(vm, slideFromEnd = fullBox && isLandscapeNow, showQuality = full)
         VodCardMenu(vodMenu) { menuContext.jumpToSearch(it) }
+}
+
+@Composable
+private fun InlinePlayerPlaceholder(
+    picture: String,
+    showPlayButton: Boolean,
+    onPlay: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        if (picture.isNotBlank()) {
+            AsyncImage(
+                model = picture,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (showPlayButton) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.42f)),
+                )
+            }
+        }
+        if (showPlayButton) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onPlay),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.player_play_pause),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -462,17 +409,4 @@ private fun PlayerCastOverlay(state: PlayerUiState) {
     state.castSheet?.let { sheet ->
         CastSheet(sheet) { state.dismissCastSheet() }
     }
-}
-
-@Composable
-private fun FlatScrollScrim(progress: () -> Float) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Color.Black.copy(
-                    alpha = FlatScrollScrimAlpha * progress().coerceIn(0f, 1f),
-                ),
-            ),
-    )
 }

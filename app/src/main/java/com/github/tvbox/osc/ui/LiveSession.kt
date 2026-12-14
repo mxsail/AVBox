@@ -30,6 +30,7 @@ import com.github.tvbox.osc.player.engine.MediaSources
 import com.github.tvbox.osc.ui.base.BaseActivity
 import com.github.tvbox.osc.ui.settings.LiveSettingsState
 import com.github.tvbox.osc.ui.theme.AppThemeState
+import com.github.tvbox.osc.util.ActivityStack
 import com.github.tvbox.osc.util.AppLog
 import com.github.tvbox.osc.util.KV
 import com.github.tvbox.osc.util.KVKeys
@@ -379,26 +380,41 @@ internal class LiveSession(
     }
 
     fun onPause() {
-        if (!started) return
+        if (!started || activity.isChangingConfigurations) return
         cancelSourceSwitchCountdown()
         epgController.cancelPending()
-        if (!active) {
-            PlaybackService.stopSession(activity, livePlaybackHost)
-            channelSourceLoader.cancelAll()
-            overlay.hideSwitchChannelSnapshot()
-            releasePlayerKernel()
+        if (!active || exitingLivePlay || activity.isFinishing) {
+            stopAndReleasePlayback()
             return
         }
-        if (!exitingLivePlay) {
-            val keepInBg = PlaybackSettingsState.config.backgroundPlayMode == 1 &&
-                !activity.isFinishing &&
-                kernelView?.isPlaying == true
-            if (keepInBg) {
-                updateLiveMediaSession(true)
-            } else {
-                kernelView?.pause()
-            }
+        val allowBgAudio = PlaybackSettingsState.config.backgroundPlayMode == 1 &&
+            kernelView?.isPlaying == true
+        if (!allowBgAudio) {
+            stopAndReleasePlayback()
         }
+    }
+
+    fun onStop() {
+        if (!started || activity.isChangingConfigurations) return
+        if (!active || exitingLivePlay || activity.isFinishing) {
+            stopAndReleasePlayback()
+            return
+        }
+        val keepInBg = PlaybackSettingsState.config.backgroundPlayMode == 1 &&
+            !ActivityStack.getInstance().isAppInForeground() &&
+            kernelView?.isPlaying == true
+        if (keepInBg) {
+            updateLiveMediaSession(true)
+        } else {
+            stopAndReleasePlayback()
+        }
+    }
+
+    private fun stopAndReleasePlayback() {
+        PlaybackService.stopSession(activity, livePlaybackHost)
+        channelSourceLoader.cancelAll()
+        overlay.hideSwitchChannelSnapshot()
+        releasePlayerKernel()
     }
 
     fun onConfigurationChanged(newConfig: Configuration) {

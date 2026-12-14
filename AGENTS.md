@@ -42,10 +42,12 @@
 
 ## 交付前必跑
 
+`:pyramid` 模块（Chaquopy）依赖 Python 3.10；本机位于 conda 环境 `py310` 中，可通过 `-PbuildPython`（或环境变量 `CHAQUOPY_BUILD_PYTHON` / `conda run -n py310`）指定，切勿在文件或脚本中硬编码绝对路径。
+
 门禁脚本在本地 `.tools/` 目录（已 gitignore，不入库）：
 
-```bash
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest   # 判读 BUILD SUCCESSFUL + 用例 0 失败
+```powershell
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest "-PbuildPython=$env:USERPROFILE\.conda\envs\py310\python.exe"   # 判读 BUILD SUCCESSFUL + 用例 0 失败
 python .tools/ui_layer_gate.py      # Composable 穿透；基线只减不增（数字见 .tools/ui_layer_baseline.json）
 python .tools/null_assert_gate.py   # 裸 !!；判定域已归零，新增即 FAIL
 python .tools/udf_gate.py           # 单向数据流 8 条规则

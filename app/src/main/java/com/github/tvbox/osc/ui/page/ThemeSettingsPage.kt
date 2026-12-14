@@ -86,14 +86,6 @@ private const val PresetSeedWideColumns = 8
 
 @Composable
 fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
-    val config = AppThemeState.config
-    val isCustom = config.source == ThemeSource.CUSTOM
-    var seedPickerOpen by remember { mutableStateOf(false) }
-    val glassConfig = LiquidGlassState.config
-    var blurValue by remember(glassConfig.blurDp) { mutableStateOf(glassConfig.blurDp) }
-    var distortionValue by remember(glassConfig.distortionDp) { mutableStateOf(glassConfig.distortionDp) }
-    var translucencyValue by remember(glassConfig.translucency) { mutableStateOf(glassConfig.translucency) }
-
     val listState = rememberScrollState()
 
     AppTopBarScaffold(
@@ -116,8 +108,28 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                 .padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
-            Spacer(Modifier.height(topPad - 20.dp))
+            Spacer(Modifier.height(topPad + 8.dp))
+            ThemeSettingsSections()
+            Spacer(Modifier.height(36.dp))
+        }
+    }
+}
 
+@Composable
+internal fun ThemeSettingsSections(includePreview: Boolean = true) {
+    val config = AppThemeState.config
+    val isCustom = config.source == ThemeSource.CUSTOM
+    var seedPickerOpen by remember { mutableStateOf(false) }
+    val glassConfig = LiquidGlassState.config
+    var blurValue by remember(glassConfig.blurDp) { mutableStateOf(glassConfig.blurDp) }
+    var distortionValue by remember(glassConfig.distortionDp) { mutableStateOf(glassConfig.distortionDp) }
+    var translucencyValue by remember(glassConfig.translucency) { mutableStateOf(glassConfig.translucency) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(28.dp),
+    ) {
+        if (includePreview) {
             SettingsCard(SettingsCardPosition.SINGLE) {
                 Box(
                     modifier = Modifier
@@ -128,6 +140,7 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                     PhoneMockupPreview()
                 }
             }
+        }
 
             SettingsGroup(title = stringResource(R.string.theme_color)) {
                 ThemeCard(SettingsCardPosition.FIRST) {
@@ -202,7 +215,13 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                         onCheckedChange = { UiSettingsState.navFloating = it },
                     )
                 }
-                SettingsCard(if (glassConfig.navbarEnabled) SettingsCardPosition.MIDDLE else SettingsCardPosition.LAST) {
+                val supportsFrosted = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+                val showFrostedSwitch = !glassConfig.navbarEnabled && supportsFrosted
+                val showFrostedSliders = showFrostedSwitch && glassConfig.controlsEnabled
+                SettingsCard(
+                    if (glassConfig.navbarEnabled || showFrostedSwitch) SettingsCardPosition.MIDDLE
+                    else SettingsCardPosition.LAST,
+                ) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.theme_nav_show_labels),
                         subtitle = if (labelsForcedOff) stringResource(R.string.theme_nav_show_labels_floating_hint) else null,
@@ -211,7 +230,20 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                         onCheckedChange = { UiSettingsState.navShowLabels = it },
                     )
                 }
-                if (glassConfig.navbarEnabled) {
+                if (showFrostedSwitch) {
+                    SettingsCard(
+                        if (showFrostedSliders) SettingsCardPosition.MIDDLE
+                        else SettingsCardPosition.LAST,
+                    ) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.theme_frosted_glass),
+                            subtitle = stringResource(R.string.theme_frosted_glass_subtitle),
+                            checked = glassConfig.controlsEnabled,
+                            onCheckedChange = { LiquidGlassState.controlsEnabled = it },
+                        )
+                    }
+                }
+                if (glassConfig.navbarEnabled || showFrostedSliders) {
                     SettingsCard(SettingsCardPosition.MIDDLE) {
                         Column(
                             modifier = Modifier
@@ -221,7 +253,10 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RowLeadingIcon(R.drawable.ic_theme_liquid_glass, enabled = true)
                                 Text(
-                                    text = stringResource(R.string.theme_liquid_glass),
+                                    text = stringResource(
+                                        if (glassConfig.navbarEnabled) R.string.theme_liquid_glass
+                                        else R.string.theme_frosted_glass_effects,
+                                    ),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.weight(1f),
@@ -231,7 +266,10 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                                 }
                             }
                             Text(
-                                text = stringResource(R.string.theme_liquid_glass_hint),
+                                text = stringResource(
+                                    if (glassConfig.navbarEnabled) R.string.theme_liquid_glass_hint
+                                    else R.string.theme_frosted_glass_hint,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -246,16 +284,21 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                             onValueChangeFinished = { LiquidGlassState.blurDp = blurValue },
                         )
                     }
-                    SettingsCard(SettingsCardPosition.MIDDLE) {
-                        GlassSliderRow(
-                            title = stringResource(R.string.theme_distortion),
-                            value = distortionValue,
-                            valueRange = LiquidGlassState.DISTORTION_RANGE,
-                            onValueChange = { distortionValue = it },
-                            onValueChangeFinished = { LiquidGlassState.distortionDp = distortionValue },
-                        )
+                    if (glassConfig.navbarEnabled) {
+                        SettingsCard(SettingsCardPosition.MIDDLE) {
+                            GlassSliderRow(
+                                title = stringResource(R.string.theme_distortion),
+                                value = distortionValue,
+                                valueRange = LiquidGlassState.DISTORTION_RANGE,
+                                onValueChange = { distortionValue = it },
+                                onValueChangeFinished = { LiquidGlassState.distortionDp = distortionValue },
+                            )
+                        }
                     }
-                    SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsCard(
+                        if (glassConfig.navbarEnabled) SettingsCardPosition.MIDDLE
+                        else SettingsCardPosition.LAST,
+                    ) {
                         GlassSliderRow(
                             title = stringResource(R.string.theme_translucency),
                             value = translucencyValue,
@@ -265,18 +308,17 @@ fun ThemeSettingsScreen(onNavigateBack: () -> Unit) {
                             valueText = "${(translucencyValue * 100f).roundToInt()}%",
                         )
                     }
-                    SettingsCard(SettingsCardPosition.LAST) {
-                        SettingsSwitchRow(
-                            title = stringResource(R.string.theme_dispersion),
-                            checked = glassConfig.dispersion,
-                            onCheckedChange = { LiquidGlassState.dispersion = it },
-                        )
+                    if (glassConfig.navbarEnabled) {
+                        SettingsCard(SettingsCardPosition.LAST) {
+                            SettingsSwitchRow(
+                                title = stringResource(R.string.theme_dispersion),
+                                checked = glassConfig.dispersion,
+                                onCheckedChange = { LiquidGlassState.dispersion = it },
+                            )
+                        }
                     }
                 }
             }
-
-            Spacer(Modifier.height(36.dp))
-        }
     }
 
     if (seedPickerOpen) {

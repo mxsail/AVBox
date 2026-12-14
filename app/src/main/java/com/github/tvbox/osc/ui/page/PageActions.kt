@@ -81,7 +81,7 @@ internal fun ManageActionIcon(
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
-    val glassEnabled = LiquidGlassState.config.controlsEnabled &&
+    val glassEnabled = LiquidGlassState.config.navbarEnabled &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     if (!glassEnabled) {
         val interactionSource = remember { MutableInteractionSource() }

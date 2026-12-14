@@ -6,6 +6,7 @@ import com.github.tvbox.osc.ui.theme.enableTransparentEdgeToEdge
 import androidx.compose.ui.platform.ComposeView
 import com.github.tvbox.osc.R
 import com.github.tvbox.osc.ui.base.BaseActivity
+import com.github.tvbox.osc.ui.components.SheetHostScaffold
 import com.github.tvbox.osc.ui.page.PlaySettingsScreen
 import com.github.tvbox.osc.ui.theme.AVBoxTheme
 
@@ -26,7 +27,9 @@ class PlaySettingsActivity : BaseActivity() {
         enableTransparentEdgeToEdge()
         findViewById<ComposeView>(R.id.compose_view).setContent {
             AVBoxTheme {
-                PlaySettingsScreen(onNavigateBack = { finish() })
+                SheetHostScaffold {
+                    PlaySettingsScreen(onNavigateBack = { finish() })
+                }
             }
         }
     }

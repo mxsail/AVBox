@@ -5,6 +5,7 @@ import android.os.Build
 import com.github.tvbox.osc.ui.theme.enableTransparentEdgeToEdge
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.github.tvbox.osc.R
 import com.github.tvbox.osc.ui.base.BaseActivity
 import com.github.tvbox.osc.player.PlaybackService
@@ -30,6 +31,7 @@ class MainActivity : BaseActivity() {
             isAppearanceLightStatusBars = light
             isAppearanceLightNavigationBars = light
         }
+        applyHideStatusBarPref()
     }
 
     override fun onResume() {

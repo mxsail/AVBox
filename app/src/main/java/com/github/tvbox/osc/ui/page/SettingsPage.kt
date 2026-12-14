@@ -3,9 +3,6 @@
 package com.github.tvbox.osc.ui.page
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,16 +38,13 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,17 +68,15 @@ import com.github.tvbox.osc.R
 import com.github.tvbox.osc.bean.VodInfo
 import com.github.tvbox.osc.data.AppGraph
 import com.github.tvbox.osc.data.CurrentSubscription
-import com.github.tvbox.osc.ui.BackupRestoreActivity
 import com.github.tvbox.osc.ui.ConfigManageActivity
 import com.github.tvbox.osc.ui.DownloadManageActivity
 import com.github.tvbox.osc.ui.FollowingActivity
-import com.github.tvbox.osc.ui.PlaySettingsActivity
-import com.github.tvbox.osc.ui.PreferenceSettingsActivity
+import com.github.tvbox.osc.ui.LocalVideoActivity
 import com.github.tvbox.osc.ui.RecordsActivity
-import com.github.tvbox.osc.ui.ThemeSettingsActivity
-import com.github.tvbox.osc.ui.components.AVBoxAlertDialog
-import com.github.tvbox.osc.ui.components.AVBoxBottomSheet
-import com.github.tvbox.osc.ui.components.LocalSheetDismissThen
+import com.github.tvbox.osc.ui.SystemSettingsActivity
+import com.github.tvbox.osc.local.LOCAL_SOURCE_KEY
+import com.github.tvbox.osc.ui.components.AboutSheet
+import com.github.tvbox.osc.ui.components.LocalVideoPoster
 import com.github.tvbox.osc.ui.theme.AppThemeState
 import com.github.tvbox.osc.ui.theme.cardContainer
 import com.github.tvbox.osc.util.DefaultConfig
@@ -193,14 +184,13 @@ private fun MineHeroCard(
                 modifier = Modifier
                     .size(54.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(colorScheme.primaryContainer),
+                    .background(Color(0xFF161D2D)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
+                Image(
                     painter = painterResource(R.drawable.ic_launcher_foreground),
                     contentDescription = stringResource(R.string.app_name),
-                    tint = colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(46.dp),
+                    modifier = Modifier.size(64.dp),
                 )
             }
 
@@ -390,12 +380,20 @@ private fun MineHistoryPoster(
                 .clip(RoundedCornerShape(14.dp))
                 .background(colorScheme.surfaceContainerHigh),
         ) {
-            AsyncImage(
-                model = vod.pic,
-                contentDescription = vod.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (vod.sourceKey == LOCAL_SOURCE_KEY) {
+                LocalVideoPoster(
+                    uriString = vod.id,
+                    contentDescription = vod.name,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                AsyncImage(
+                    model = vod.pic,
+                    contentDescription = vod.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             val badge = vod.playNote?.takeIf { it.isNotBlank() }
                 ?: vod.note?.takeIf { it.isNotBlank() }
             if (badge != null) {
@@ -471,30 +469,20 @@ private fun MineFeatureTilesCard(context: Context) {
             accentColor = colorScheme.primary,
         ) { DownloadManageActivity.start(context) },
         MineFeatureTile(
+            icon = R.drawable.ic_file_choose,
+            title = stringResource(R.string.local_video_title),
+            accentColor = colorScheme.tertiary,
+        ) { LocalVideoActivity.start(context) },
+        MineFeatureTile(
             icon = R.drawable.ic_settings_api,
             title = stringResource(R.string.settings_config_manage),
             accentColor = colorScheme.secondary,
         ) { ConfigManageActivity.start(context) },
         MineFeatureTile(
-            icon = R.drawable.ic_settings_theme,
-            title = stringResource(R.string.settings_theme),
-            accentColor = colorScheme.tertiary,
-        ) { ThemeSettingsActivity.start(context) },
-        MineFeatureTile(
-            icon = R.drawable.ic_settings_play,
-            title = stringResource(R.string.settings_play),
+            icon = R.drawable.ic_lucide_settings,
+            title = stringResource(R.string.settings_system_title),
             accentColor = colorScheme.primary,
-        ) { PlaySettingsActivity.start(context) },
-        MineFeatureTile(
-            icon = R.drawable.ic_settings_preference,
-            title = stringResource(R.string.settings_preference_title),
-            accentColor = colorScheme.secondary,
-        ) { PreferenceSettingsActivity.start(context) },
-        MineFeatureTile(
-            icon = R.drawable.ic_lucide_server_nas,
-            title = stringResource(R.string.settings_backup_restore),
-            accentColor = colorScheme.primary,
-        ) { BackupRestoreActivity.start(context) },
+        ) { SystemSettingsActivity.start(context) },
     )
 
     Card(
@@ -509,26 +497,31 @@ private fun MineFeatureTilesCard(context: Context) {
                 .padding(horizontal = 14.dp, vertical = 14.dp),
         ) {
             Text(
-                text = "常用功能",
+                text = stringResource(R.string.settings_section_features),
                 color = colorScheme.onSurface,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 2.dp, bottom = 12.dp),
             )
 
-            tiles.chunked(2).forEachIndexed { index, rowTiles ->
-                if (index > 0) Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    rowTiles.forEach { tile ->
-                        MineFeatureTileItem(tile = tile, modifier = Modifier.weight(1f))
-                    }
-                    if (rowTiles.size == 1) {
-                        Spacer(Modifier.weight(1f))
-                    }
-                }
+            MineFeatureTileRows(tiles)
+        }
+    }
+}
+
+@Composable
+private fun MineFeatureTileRows(tiles: List<MineFeatureTile>) {
+    tiles.chunked(2).forEachIndexed { index, rowTiles ->
+        if (index > 0) Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            rowTiles.forEach { tile ->
+                MineFeatureTileItem(tile = tile, modifier = Modifier.weight(1f))
+            }
+            if (rowTiles.size == 1) {
+                Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -579,65 +572,4 @@ private fun MineFeatureTileItem(tile: MineFeatureTile, modifier: Modifier) {
             )
         }
     }
-}
-
-@Composable
-private fun AboutSheet(versionName: String, onDismiss: () -> Unit) {
-    AVBoxBottomSheet(
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.settings_about),
-        modifier = Modifier.fillMaxHeight(AboutSheetHeightFraction),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp),
-        ) {
-            if (versionName.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.settings_about_version, versionName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(
-                text = stringResource(R.string.settings_about_disclaimer),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-    }
-}
-
-private const val AboutSheetHeightFraction = 0.6f
-
-@Composable
-fun TextEditDialog(
-    title: String,
-    initialText: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var text by rememberSaveable { mutableStateOf(initialText) }
-    AVBoxAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                placeholder = { Text(stringResource(R.string.dialog_api_url_hint)) },
-            )
-        },
-        confirmButton = {
-            val dismissThen = LocalSheetDismissThen.current
-            TextButton(onClick = { dismissThen { onConfirm(text.trim()) } }) {
-                Text(stringResource(R.string.common_confirm))
-            }
-        },
-    )
 }

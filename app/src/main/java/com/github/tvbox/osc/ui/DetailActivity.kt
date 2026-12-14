@@ -4,6 +4,8 @@ import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -147,10 +149,17 @@ class DetailActivity : BaseActivity(), PageHost {
                     return
                 }
                 if (vm.exitingFullscreen.value) return
+                if (vm.isLocalMode()) {
+                    if (container != null && container.onBackPressed()) return
+                    container?.stopForExitFullscreen()
+                    container?.setPlayTitle(false)
+                    container?.setExitingPreview(true)
+                    finish()
+                    return
+                }
                 if (vm.fullScreen.value) {
                     if (container != null && container.onBackPressed()) return
-                    val inlineMode = UiSettingsState.config.detailPlayMode == KVKeys.DETAIL_PLAY_MODE_INLINE
-                    if (DetailPlaybackPolicy.plan(DetailPlaybackEntry.ExitFullscreen, inlineMode = inlineMode).stopPlayback) {
+                    if (DetailPlaybackPolicy.plan(DetailPlaybackEntry.ExitFullscreen).stopPlayback) {
                         container?.stopForExitFullscreen()
                     }
                     vm.onFullScreenToggleRequested(false, playbackFacts())
@@ -298,6 +307,17 @@ class DetailActivity : BaseActivity(), PageHost {
         return expectedSource.isEmpty()
             || playing.sourceKey == expectedSource
             || vm.sourceKey == expectedSource
+    }
+
+    fun copyCurrentPlayUrl() {
+        val url = PlaybackService.peek()?.controller()?.webPlayUrl()?.takeIf { it.isNotBlank() }
+        if (url == null) {
+            Toast.makeText(this, getString(R.string.toast_no_play_url), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText("play_url", url))
+        Toast.makeText(this, getString(R.string.toast_play_url_copied), Toast.LENGTH_SHORT).show()
     }
 
     fun openCast() {

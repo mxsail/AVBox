@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,13 +83,12 @@ fun PlayerTipLayer(state: PlayerUiState) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (state.tipLoading) {
-                ContainedLoadingIndicator(
-                    containerColor = Color.White.copy(alpha = 0.2f),
-                    indicatorColor = Color.White,
+                LoadingIndicator(
+                    color = Color.White,
                 )
             } else {
                 Icon(
-                    painter = painterResource(R.drawable.ic_warning),
+                    painter = painterResource(R.drawable.ic_lucide_triangle_alert),
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(48.dp),
@@ -115,12 +114,12 @@ fun PlayerSlideHint(state: PlayerUiState) {
         HintPillLayer {
             Image(
                 painter = painterResource(
-                    if (state.slideHintBrightness) R.drawable.player_ic_brightness
-                    else R.drawable.player_ic_volume
+                    if (state.slideHintBrightness) R.drawable.ic_lucide_sun
+                    else R.drawable.ic_lucide_volume_2
                 ),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(Color.White),
-                modifier = Modifier.size(playerDim(R.dimen.vs_50)),
+                modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.width(playerDim(R.dimen.vs_20)))
             Text(
@@ -138,12 +137,12 @@ fun PlayerSeekHint(state: PlayerUiState) {
         HintPillLayer {
             Image(
                 painter = painterResource(
-                    if (state.seekHintForward) R.drawable.player_ic_params_time_end
-                    else R.drawable.player_ic_params_time_start
+                    if (state.seekHintForward) R.drawable.ic_lucide_fast_forward
+                    else R.drawable.ic_lucide_rewind
                 ),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(Color.White),
-                modifier = Modifier.size(playerDim(R.dimen.vs_50)),
+                modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.width(playerDim(R.dimen.vs_20)))
             Text(
@@ -206,25 +205,26 @@ fun PlayerSideButtons(state: PlayerUiState, actions: PlayerActions, iconBox: Dp)
     if (state.lockState == LockVisibility.GONE) return
     val shown = state.lockState == LockVisibility.SHOWN
     val edge = playerEdgePadding()
-    val iconSize = iconBox * ICON_TO_BOX_RATIO
     Box(Modifier.fillMaxSize()) {
         SideButton(
-            iconRes = R.drawable.ic_player_rotate,
+            iconRes = R.drawable.ic_lucide_rotate_cw,
             contentDescription = stringResource(
                 if (state.isPortrait) R.string.player_rotate_landscape else R.string.player_rotate_portrait
             ),
             startSide = true,
             edge = edge,
-            iconSize = iconSize,
+            box = TopBarActionSize,
+            iconSize = TopBarActionIconSize,
             visible = shown && !state.locked && !state.previewMode,
             onClick = actions::onRotateClicked,
         )
         SideButton(
-            iconRes = if (state.locked) R.drawable.icon_lock else R.drawable.icon_unlock,
+            iconRes = if (state.locked) R.drawable.ic_lucide_lock else R.drawable.ic_lucide_lock_open,
             contentDescription = stringResource(R.string.player_lock),
             startSide = false,
             edge = edge,
-            iconSize = iconSize,
+            box = TopBarActionSize,
+            iconSize = TopBarActionIconSize,
             visible = shown,
             onClick = actions::onLockClicked,
         )
@@ -237,6 +237,7 @@ private fun BoxScope.SideButton(
     contentDescription: String,
     startSide: Boolean,
     edge: Dp,
+    box: Dp,
     iconSize: Dp,
     visible: Boolean,
     onClick: () -> Unit,
@@ -247,22 +248,21 @@ private fun BoxScope.SideButton(
         modifier = Modifier
             .align(if (startSide) Alignment.CenterStart else Alignment.CenterEnd)
             .padding(start = if (startSide) edge else 0.dp, end = if (startSide) 0.dp else edge)
-            .size(iconSize)
-            .playerSideEffect(alpha = sideAlpha, scale = sideScale),
+            .size(box)
+            .playerSideEffect(alpha = sideAlpha, scale = sideScale)
+            .then(
+                if (visible) {
+                    Modifier.playerPressEffect(onTap = onClick)
+                } else {
+                    Modifier
+                }
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Image(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (visible) {
-                        Modifier.playerPressEffect(onTap = onClick)
-                    } else {
-                        Modifier
-                    }
-                ),
+            modifier = Modifier.size(iconSize),
         )
     }
 }

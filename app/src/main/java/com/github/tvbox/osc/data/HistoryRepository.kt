@@ -6,6 +6,7 @@ import com.github.tvbox.osc.util.KVKeys
 import com.github.tvbox.osc.util.HistoryHelper
 import com.github.tvbox.osc.util.HistoryMerge
 import com.github.tvbox.osc.util.KV
+import com.github.tvbox.osc.util.SyncHooks
 import com.github.tvbox.osc.util.AppLog
 import com.google.gson.ExclusionStrategy
 import com.google.gson.FieldAttributes
@@ -59,8 +60,11 @@ internal class RoomHistoryRepository(
 
     private fun vodInfoType(): Type = object : TypeToken<VodInfo>() {}.type
 
+    private fun recordCidFor(sourceKey: String?): String? =
+        if (sourceKey == LOCAL_SOURCE_KEY) LOCAL_SOURCE_KEY else CurrentSubscription.cid()
+
     override suspend fun getVodInfo(sourceKey: String, vodId: String): VodInfo? {
-        val record = records().getVodRecord(CurrentSubscription.cid(), sourceKey, vodId)
+        val record = records().getVodRecord(recordCidFor(sourceKey), sourceKey, vodId)
         try {
             if (record != null && record.dataJson != null && !TextUtils.isEmpty(record.dataJson)) {
                 val vodInfo = vodInfoGson().fromJson<VodInfo>(record.dataJson, vodInfoType())
@@ -74,7 +78,7 @@ internal class RoomHistoryRepository(
     }
 
     override fun observeVodRecords(cid: String?, limit: Int): Flow<List<VodInfo>> =
-        records().observeAll(cid).map { recordList ->
+        records().observeAllWithLocal(cid, LOCAL_SOURCE_KEY).map { recordList ->
             recordList.take(limit).mapNotNull { parseRecord(it) }
         }
 
@@ -107,7 +111,7 @@ internal class RoomHistoryRepository(
 
     override suspend fun insertVodRecord(sourceKey: String, vodInfo: VodInfo) {
         if (HistoryHelper.isIncognito()) return
-        val cid = CurrentSubscription.cid()
+        val cid = recordCidFor(sourceKey)
         val dao = records()
         val record = dao.getVodRecord(cid, sourceKey, vodInfo.id) ?: VodRecord()
         record.cid = cid
@@ -116,26 +120,41 @@ internal class RoomHistoryRepository(
         record.updateTime = System.currentTimeMillis()
         record.dataJson = vodInfoGson().toJson(vodInfo)
         dao.insert(record)
+        SyncHooks.onHistoryUpsert?.invoke(sourceKey, vodInfo.id ?: "", record.updateTime, record.dataJson)
         val hisNum = HistoryHelper.getHisNum(KV.get(KVKeys.HISTORY_NUM, 0))
-        if (dao.getCount(cid) > hisNum) {
+        if (cid != LOCAL_SOURCE_KEY && dao.getCount(cid) > hisNum) {
             dao.reserver(cid, hisNum)
         }
     }
 
     override suspend fun touchVodRecord(sourceKey: String, vodId: String): Boolean {
         if (HistoryHelper.isIncognito()) return false
-        return records().touch(CurrentSubscription.cid(), sourceKey, vodId, System.currentTimeMillis()) > 0
+        val cid = recordCidFor(sourceKey)
+        val now = System.currentTimeMillis()
+        val touched = records().touch(cid, sourceKey, vodId, now) > 0
+        if (touched) {
+            records().getVodRecord(cid, sourceKey, vodId)?.let {
+                SyncHooks.onHistoryUpsert?.invoke(sourceKey, vodId, it.updateTime, it.dataJson)
+            }
+        }
+        return touched
     }
 
     override suspend fun deleteVodRecord(sourceKey: String?, vodInfo: VodInfo) {
         val dao = records()
-        val record = dao.getVodRecord(CurrentSubscription.cid(), sourceKey, vodInfo.id)
+        val record = dao.getVodRecord(recordCidFor(sourceKey), sourceKey, vodInfo.id)
         if (record != null) {
             dao.delete(record)
+            SyncHooks.onHistoryDelete?.invoke(sourceKey ?: "", vodInfo.id ?: "")
         }
     }
 
     override suspend fun deleteVodRecordAll() {
-        records().deleteAll(CurrentSubscription.cid())
+        records().deleteAllWithLocal(CurrentSubscription.cid(), LOCAL_SOURCE_KEY)
+        SyncHooks.onHistoryClear?.invoke()
+    }
+
+    companion object {
+        private const val LOCAL_SOURCE_KEY = "__local__"
     }
 }

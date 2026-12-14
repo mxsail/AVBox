@@ -19,7 +19,6 @@ data class UiSettingsConfig(
     val longPressSpeed: Int,
     val musicAutoOpenPage: Boolean,
     val dohIndex: Int,
-    val detailPlayMode: Int,
     val detailAutoPlay: Boolean,
 )
 
@@ -42,7 +41,6 @@ object UiSettingsState {
         longPressSpeed = KV.get(KVKeys.LONG_PRESS_SPEED, KVKeys.LONG_PRESS_SPEED_DEFAULT),
         musicAutoOpenPage = KV.get(KVKeys.MUSIC_AUTO_OPEN_PAGE, true),
         dohIndex = KV.get(KVKeys.DOH_URL, 0),
-        detailPlayMode = KV.get(KVKeys.DETAIL_PLAY_MODE, KVKeys.DETAIL_PLAY_MODE_INLINE),
         detailAutoPlay = KV.get(KVKeys.DETAIL_AUTO_PLAY, true),
     )
 
@@ -118,13 +116,6 @@ object UiSettingsState {
         set(value) {
             KV.put(KVKeys.DOH_URL, value)
             current = current.copy(dohIndex = value)
-        }
-
-    var detailPlayMode: Int
-        get() = current.detailPlayMode
-        set(value) {
-            KV.put(KVKeys.DETAIL_PLAY_MODE, value)
-            current = current.copy(detailPlayMode = value)
         }
 
     var detailAutoPlay: Boolean

@@ -40,8 +40,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -58,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -368,6 +372,7 @@ fun ConfigManageScreen(onNavigateBack: () -> Unit) {
                                         vm.followLiveNow()
                                     }
                                 },
+                                onEdit = { vm.openEdit(item) },
                             )
                         }
                     }
@@ -596,6 +601,7 @@ private fun SubscribeCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onCheckedChange: (Boolean) -> Unit,
+    onEdit: () -> Unit,
 ) {
     val shape = RoundedCornerShape(20.dp)
     Surface(
@@ -649,7 +655,30 @@ private fun SubscribeCard(
                 if (managing) {
                     Checkbox(checked = selected, onCheckedChange = { onClick() })
                 } else {
-                    SettingsSwitch(checked = active, onCheckedChange = onCheckedChange)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.width(42.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            SettingsSwitch(
+                                checked = active,
+                                onCheckedChange = onCheckedChange,
+                                modifier = Modifier.scale(0.8f),
+                            )
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        IconButton(
+                            onClick = onEdit,
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = stringResource(R.string.common_edit),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -681,8 +710,8 @@ private fun AddSubscribeDialog(
     onSave: (String, String) -> Unit,
     onPickFile: (onPicked: (name: String, api: String) -> Unit) -> Unit,
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    var url by remember { mutableStateOf(initialUrl) }
+    var name by remember(initialName, initialUrl) { mutableStateOf(initialName) }
+    var url by remember(initialName, initialUrl) { mutableStateOf(initialUrl) }
     val urlHint: (@Composable () -> Unit)? = if (urlSupportingText.isEmpty()) {
         null
     } else {
