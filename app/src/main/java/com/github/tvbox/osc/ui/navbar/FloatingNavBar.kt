@@ -20,9 +20,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
+import com.github.tvbox.osc.ui.theme.AppThemeState
 import com.github.tvbox.osc.ui.theme.LiquidGlassConfig
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -63,12 +64,11 @@ import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
-import com.kyant.capsule.ContinuousCapsule
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -140,17 +140,22 @@ fun FloatingNavBar(
     val tabsCount = tabs.size
     val actionSlot = actionItem?.let { NavMetrics.actionSlotFor(tabsCount) }
     val slotCount = tabsCount + if (actionItem != null) 1 else 0
-    val isLightTheme = !isSystemInDarkTheme()
+    val isLightTheme = !AppThemeState.isDark(isSystemInDarkTheme())
     val isBlurEnabled = config.navbarEnabled
     val isHorizontal = axis == NavAxis.Horizontal
 
     val accentColor = MaterialTheme.colorScheme.primary
-    val containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(
-        alpha = if (isBlurEnabled) 0.4f * config.containerAlphaScale else 1f
-    )
+    val containerColor = if (isBlurEnabled) {
+        if (isLightTheme) Color(0x66FAFAFA) else Color(0x66121212)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    val barShape = RoundedCornerShape(percent = 50)
+    val density = LocalDensity.current
+    val refractionHeightPx = with(density) { config.distortionDp.coerceAtLeast(10f).dp.toPx() }
+    val refractionAmountPx = with(density) { (config.distortionDp * 0.7f).coerceAtLeast(8f).dp.toPx() }
 
     val tabsBackdrop = rememberLayerBackdrop()
-    val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
 
@@ -201,7 +206,7 @@ fun FloatingNavBar(
                 valueRange = 0f..maxOf(slotCount - 1, 0).toFloat(),
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
-                pressedScale = 78f / 56f,
+                pressedScale = 58f / 44f,
                 canDrag = { layerOffset ->
                     val animation = dampedDragAnimationHolder.instance
                         ?: return@DampedDragAnimation true
@@ -295,35 +300,24 @@ fun FloatingNavBar(
                 )
                 .drawBackdrop(
                     backdrop = backdrop,
-                    shape = { ContinuousCapsule },
+                    shape = { barShape },
                     effects = {
                         if (isBlurEnabled) {
-                            colorControls(
-                                brightness = config.contentBrightness,
-                                contrast = config.contentContrast,
-                                saturation = config.contentSaturation,
-                            )
+                            vibrancy()
                             blur(config.blurDp.dp.toPx())
                             lens(
-                                config.distortionDp.dp.toPx(),
-                                config.distortionDp.dp.toPx(),
+                                refractionHeight = refractionHeightPx,
+                                refractionAmount = refractionAmountPx,
+                                depthEffect = true,
                                 chromaticAberration = config.dispersion,
                             )
                         }
-                    },
-                    highlight = {
-                        Highlight.Default.copy(alpha = if (isBlurEnabled) 1f else 0f)
-                    },
-                    shadow = {
-                        Shadow.Default.copy(
-                            color = Color.Black.copy(if (isLightTheme) 0.1f else 0.2f)
-                        )
                     },
                     layerBlock = {
                         if (isBlurEnabled) {
                             val progress = dampedDragAnimation.pressProgress
                             val mainAxisExtent = if (isHorizontal) size.width else size.height
-                            val scale = lerp(1f, 1f + 16f.dp.toPx() / mainAxisExtent, progress)
+                            val scale = lerp(1f, 1f + 6f.dp.toPx() / mainAxisExtent, progress)
                             scaleX = scale
                             scaleY = scale
                         }
@@ -331,7 +325,7 @@ fun FloatingNavBar(
                     onDrawSurface = { drawRect(containerColor) }
                 )
                 .then(interactiveHighlight?.modifier ?: Modifier)
-                .crossAxisSize(axis, 64.dp)
+                .crossAxisSize(axis, LiquidBarSpec.HeightDp.dp)
                 .mainAxisStretch(axis)
                 .padding(4.dp),
             horizontalContent = {
@@ -376,30 +370,24 @@ fun FloatingNavBar(
                     .graphicsLayer { setMainAxisTranslation(axis, panelOffset) }
                     .drawBackdrop(
                         backdrop = backdrop,
-                        shape = { ContinuousCapsule },
+                        shape = { barShape },
                         effects = {
                             if (isBlurEnabled) {
                                 val progress = dampedDragAnimation.pressProgress
-                                colorControls(
-                                    brightness = config.contentBrightness,
-                                    contrast = config.contentContrast,
-                                    saturation = config.contentSaturation,
-                                )
+                                vibrancy()
                                 blur(config.blurDp.dp.toPx())
                                 lens(
-                                    config.distortionDp.dp.toPx() * progress,
-                                    config.distortionDp.dp.toPx() * progress
+                                    refractionHeight = refractionHeightPx * progress,
+                                    refractionAmount = refractionAmountPx * progress,
+                                    depthEffect = true,
+                                    chromaticAberration = config.dispersion,
                                 )
                             }
-                        },
-                        highlight = {
-                            val progress = dampedDragAnimation.pressProgress
-                            Highlight.Default.copy(alpha = if (isBlurEnabled) progress else 0f)
                         },
                         onDrawSurface = { drawRect(containerColor) }
                     )
                     .then(interactiveHighlight?.modifier ?: Modifier)
-                    .crossAxisSize(axis, 56.dp)
+                    .crossAxisSize(axis, (LiquidBarSpec.HeightDp - 8).dp)
                     .mainAxisStretch(axis)
                     .mainAxisPadding(axis, 4.dp)
                     .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
@@ -447,7 +435,7 @@ fun FloatingNavBar(
                 .then(dampedDragAnimation.modifier)
                 .drawBackdrop(
                     backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
-                    shape = { ContinuousCapsule },
+                    shape = { barShape },
                     effects = {
                         if (isBlurEnabled) {
                             val progress = dampedDragAnimation.pressProgress
@@ -493,7 +481,7 @@ fun FloatingNavBar(
                         drawRect(Color.Black.copy(alpha = 0.03f * progress))
                     }
                 )
-                .crossAxisSize(axis, 56.dp)
+                .crossAxisSize(axis, (LiquidBarSpec.HeightDp - 8).dp)
                 .mainAxisLength(
                     axis,
                     with(density) { ((totalStridePx - 8f.dp.toPx()) / slotCount).toDp() }
@@ -583,13 +571,11 @@ private fun NavTabItem(
     role: Role = Role.Tab,
 ) {
     val scale = LocalNavTabScale.current
-    val iconColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-    else MaterialTheme.colorScheme.onSurfaceVariant
-    val textColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-    else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
+    val isLightTheme = !AppThemeState.isDark(isSystemInDarkTheme())
+    val iconColor = if (isLightTheme) Color.Black else Color.White
+    Box(
         modifier = modifier
-            .clip(ContinuousCapsule)
+            .clip(RoundedCornerShape(percent = 50))
             .clickable(
                 enabled = enabled,
                 interactionSource = null,
@@ -602,22 +588,13 @@ private fun NavTabItem(
                 scaleX = currentScale
                 scaleY = currentScale
             },
-        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
+        contentAlignment = Alignment.Center
     ) {
         Icon(
             painter = painterResource(tab.iconRes),
-            contentDescription = null,
+            contentDescription = tab.label,
             tint = iconColor,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(LiquidBarSpec.IconSizeDp.dp)
         )
-        if (selected) {
-            Text(
-                text = tab.label,
-                style = MaterialTheme.typography.labelSmall,
-                color = textColor,
-                maxLines = 1
-            )
-        }
     }
 }

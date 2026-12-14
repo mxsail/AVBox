@@ -11,18 +11,25 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.github.tvbox.osc.ui.SearchScreen
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,7 +37,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
@@ -64,7 +73,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -85,7 +96,9 @@ import com.github.tvbox.osc.ui.LivePlayActivity
 import com.github.tvbox.osc.ui.LiveTabPage
 import com.github.tvbox.osc.ui.components.AVBoxAlertDialog
 import com.github.tvbox.osc.ui.components.LastViewedTip
+import com.github.tvbox.osc.ui.components.LocalChromeVisibilityController
 import com.github.tvbox.osc.ui.components.LocalTopBarGlassPauseRecording
+import com.github.tvbox.osc.ui.components.rememberChromeVisibilityController
 import com.github.tvbox.osc.ui.components.LocalSheetDismissThen
 import com.github.tvbox.osc.ui.components.LocalSheetHost
 import com.github.tvbox.osc.ui.components.SheetHost
@@ -93,11 +106,14 @@ import com.github.tvbox.osc.ui.components.SheetHostState
 import com.github.tvbox.osc.ui.currentWindowWidthClass
 import com.github.tvbox.osc.ui.navbar.BottomBarTabItem
 import com.github.tvbox.osc.ui.navbar.FloatingNavBar
+import com.github.tvbox.osc.ui.navbar.FloatingSearchActionButton
 import com.github.tvbox.osc.ui.navbar.GlassTabItem
 import com.github.tvbox.osc.ui.navbar.LiquidBarSpec
 import com.github.tvbox.osc.ui.navbar.LiquidBottomBar
+import com.github.tvbox.osc.ui.navbar.MaterialExpressiveVerticalRail
 import com.github.tvbox.osc.ui.navbar.NavAxis
 import com.github.tvbox.osc.ui.navbar.NavMetrics
+import com.github.tvbox.osc.ui.navbar.m3eFrostedSurface
 import com.github.tvbox.osc.ui.settings.UiSettingsState
 import com.github.tvbox.osc.ui.theme.LiquidGlassState
 import com.github.tvbox.osc.util.ActivityStack
@@ -197,11 +213,13 @@ private fun MainContent() {
     }
 
     val selectTab: (Int) -> Unit = { index ->
-        scope.launch {
-            if (navAnimationEnabled) {
-                pagerState.animateScrollToPage(index)
-            } else {
-                pagerState.scrollToPage(index)
+        if (pagerState.targetPage != index) {
+            scope.launch {
+                if (navAnimationEnabled) {
+                    pagerState.animateScrollToPage(index)
+                } else {
+                    pagerState.scrollToPage(index)
+                }
             }
         }
     }
@@ -226,24 +244,16 @@ private fun MainContent() {
     val navAxis = NavMetrics.axisFor(currentWindowWidthClass())
     val railMode = navAxis == NavAxis.Vertical
     val surfaceNavVisible = !liquidGlassEnabled
-    val materialFloating = surfaceNavVisible && !railMode && navConfig.navFloating
+    val materialFloating = surfaceNavVisible && navConfig.navFloating
     val navBarsPadding = WindowInsets.navigationBars.asPaddingValues()
+    val safeDrawingPadding = WindowInsets.safeDrawing.asPaddingValues()
+    val railStartInset = safeDrawingPadding.calculateStartPadding(layoutDirection)
     val navInsetBottom = navBarsPadding.calculateBottomPadding()
     val navBandExtent = NavMetrics.BAND_EXTENT_DP.dp
-    val liquidBackdropBounds: (Size) -> Rect? = remember(density, navBandExtent, navAxis) {
-        { size ->
-            val extentPx = with(density) { navBandExtent.toPx() }
-            if (navAxis == NavAxis.Horizontal) {
-                Rect(0f, size.height - extentPx, size.width, size.height)
-            } else {
-                Rect(0f, 0f, extentPx, size.height)
-            }
-        }
-    }
-    val navReserve = NavMetrics.reserveDp(liquidGlassEnabled, navAxis).dp
+    val navReserve = NavMetrics.reserveDp(liquidGlassEnabled || materialFloating, navAxis).dp
     val pageContentPadding: PaddingValues = when {
         railMode -> PaddingValues(
-            start = navReserve + navBarsPadding.calculateStartPadding(layoutDirection),
+            start = navReserve + railStartInset,
             bottom = navInsetBottom,
         )
 
@@ -252,10 +262,10 @@ private fun MainContent() {
         )
 
         materialFloating -> PaddingValues(
-            bottom = navInsetBottom + 72.dp,
+            bottom = navInsetBottom + LiquidBarSpec.FloatingTotalHeightDp.dp,
         )
 
-        else -> PaddingValues(0.dp)
+        else -> PaddingValues(bottom = navInsetBottom + LiquidBarSpec.HeightDp.dp)
     }
     val scrollFraction = pagerState.currentPage + pagerState.currentPageOffsetFraction
     val tabLabels = AppTab.entries.map { stringResource(it.labelRes) }
@@ -267,8 +277,64 @@ private fun MainContent() {
     }
     val lastViewedTip by homeViewModel.lastViewedTip.collectAsStateWithLifecycle()
     var lastViewedTipBounds by remember { mutableStateOf<Rect?>(null) }
+    val chromeVisibility = rememberChromeVisibilityController()
+    val tipVisible = lastViewedTip != null && pagerState.targetPage == 0 && !liveFullScreen && !homeSearchOpen && sheetHost.request == null
+    val tipBottomPadTarget = when {
+        railMode -> navInsetBottom + 16.dp
+        !chromeVisibility.visible -> navInsetBottom + 12.dp
+        materialFloating || liquidGlassEnabled -> navInsetBottom + LiquidBarSpec.FloatingTotalHeightDp.dp
+        else -> navInsetBottom + LiquidBarSpec.HeightDp.dp + 12.dp
+    }
+    val liquidBackdropBounds: (Size) -> Rect? = remember(
+        density,
+        navBandExtent,
+        navAxis,
+        tipVisible,
+        tipBottomPadTarget,
+        railStartInset,
+    ) {
+        { size ->
+            val extentPx = with(density) { navBandExtent.toPx() }
+            val tipExtentPx = with(density) { (tipBottomPadTarget + 64.dp).toPx() }
+            if (navAxis == NavAxis.Horizontal) {
+                val h = if (tipVisible) maxOf(extentPx, tipExtentPx) else extentPx
+                Rect(0f, (size.height - h).coerceAtLeast(0f), size.width, size.height)
+            } else if (tipVisible) {
+                Rect(0f, 0f, size.width, size.height)
+            } else {
+                val railExtentPx = with(density) {
+                    maxOf(
+                        navBandExtent + railStartInset,
+                        NavMetrics.SURFACE_RAIL_WIDTH_DP.dp + railStartInset + 16.dp,
+                    ).toPx()
+                }
+                Rect(0f, 0f, railExtentPx, size.height)
+            }
+        }
+    }
+    val bottomBarEnter = remember {
+        slideInVertically(
+            animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+            initialOffsetY = { it },
+        ) + fadeIn(tween(180)) + scaleIn(
+            initialScale = 0.94f,
+            transformOrigin = TransformOrigin(0.5f, 1f),
+            animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+        )
+    }
+    val bottomBarExit = remember {
+        slideOutVertically(
+            animationSpec = spring(dampingRatio = 0.92f, stiffness = 480f),
+            targetOffsetY = { it },
+        ) + fadeOut(tween(140)) + scaleOut(
+            targetScale = 0.94f,
+            transformOrigin = TransformOrigin(0.5f, 1f),
+            animationSpec = spring(dampingRatio = 0.92f, stiffness = 480f),
+        )
+    }
 
     LaunchedEffect(pagerState.currentPage) {
+        chromeVisibility.show()
         if (pagerState.currentPage != 0 && lastViewedTip != null) {
             homeViewModel.dismissLastViewedTip()
         }
@@ -277,6 +343,7 @@ private fun MainContent() {
     CompositionLocalProvider(
         LocalSheetHost provides sheetHost,
         LocalTopBarGlassPauseRecording provides pauseTopBarRecording,
+        LocalChromeVisibilityController provides chromeVisibility,
     ) {
         Box(
             modifier = Modifier
@@ -305,7 +372,11 @@ private fun MainContent() {
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
-                    if (surfaceNavVisible && !railMode && !materialFloating && !liveFullScreen) {
+                    AnimatedVisibility(
+                        visible = chromeVisibility.visible && surfaceNavVisible && !railMode && !materialFloating && !liveFullScreen,
+                        enter = bottomBarEnter,
+                        exit = bottomBarExit,
+                    ) {
                         LiquidBottomBar(
                             tabs = bottomBarTabs,
                             selectedIndex = pagerState.targetPage,
@@ -314,6 +385,7 @@ private fun MainContent() {
                             showLabels = navConfig.navShowLabels,
                             isLiquid = false,
                             navInsetBottom = navInsetBottom,
+                            backdrop = liquidBackdrop,
                             pageScrollFraction = scrollFraction,
                         )
                     }
@@ -322,8 +394,11 @@ private fun MainContent() {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .nestedScroll(chromeVisibility.nestedScrollConnection)
                         .then(
-                            if (liquidGlassEnabled) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                                (liquidGlassEnabled || liquidGlassConfig.controlsEnabled)
+                            ) {
                                 Modifier.layerBackdrop(liquidBackdrop, liquidBackdropBounds, pauseGlassRecording)
                             } else {
                                 Modifier
@@ -334,9 +409,7 @@ private fun MainContent() {
                         state = pagerState,
                         userScrollEnabled = navAnimationEnabled && !liveFullScreen,
                         beyondViewportPageCount = 2,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(if (liquidGlassEnabled || materialFloating || liveFullScreen) Modifier else Modifier.padding(innerPadding)),
+                        modifier = Modifier.fillMaxSize(),
                     ) { page ->
                         val pageLifecycleOwner = rememberLifecycleOwner(
                             maxLifecycle = if (page == pagerState.targetPage) {
@@ -350,11 +423,14 @@ private fun MainContent() {
                                 AppTab.HOME -> HomePage(
                                     vm = homeViewModel,
                                     contentPadding = pageContentPadding,
-                                    showTopSearch = railMode || (!materialFloating && !liquidGlassEnabled),
+                                    showTopSearch = !materialFloating && !liquidGlassEnabled,
                                     onOpenSearch = { homeSearchOpen = true },
                                 )
                                 AppTab.LIVE -> LiveTabPage(
-                                    isActive = pagerState.currentPage == AppTab.LIVE.ordinal,
+                                    isActive = pagerState.currentPage == AppTab.LIVE.ordinal &&
+                                        pagerState.targetPage == AppTab.LIVE.ordinal &&
+                                        !pagerState.isScrollInProgress &&
+                                        !homeSearchOpen,
                                     contentPadding = pageContentPadding,
                                     onFullScreenChanged = { liveFullScreen = it },
                                     onNavigateHome = { selectTab(0) },
@@ -368,7 +444,12 @@ private fun MainContent() {
                     }
                 }
             }
-            if (!railMode && (materialFloating || liquidGlassEnabled) && !liveFullScreen) {
+            AnimatedVisibility(
+                visible = chromeVisibility.visible && !railMode && (materialFloating || liquidGlassEnabled) && !liveFullScreen,
+                enter = bottomBarEnter,
+                exit = bottomBarExit,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
                 LiquidBottomBar(
                     tabs = bottomBarTabs,
                     selectedIndex = pagerState.targetPage,
@@ -382,16 +463,16 @@ private fun MainContent() {
                     showActionButton = true,
                     onActionClick = { homeSearchOpen = true },
                     actionContentDescription = stringResource(R.string.common_search),
-                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
             if (railMode && liquidGlassEnabled && !liveFullScreen) {
-                Box(
+                Column(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .windowInsetsPadding(WindowInsets.systemBars)
-                        .padding(vertical = 16.dp)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(vertical = 8.dp)
                         .padding(start = NavMetrics.MARGIN_DP.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     FloatingNavBar(
                         backdrop = liquidBackdrop,
@@ -404,19 +485,56 @@ private fun MainContent() {
                         actionItem = null,
                         onActionClick = {},
                     )
+                    Spacer(Modifier.height(10.dp))
+                    FloatingSearchActionButton(
+                        isLiquid = true,
+                        backdrop = liquidBackdrop,
+                        contentDescription = stringResource(R.string.common_search),
+                        onClick = { homeSearchOpen = true },
+                    )
                 }
             }
-            if (surfaceNavVisible && railMode && !liveFullScreen) {
+            if (railMode && materialFloating && !liveFullScreen) {
+                MaterialExpressiveVerticalRail(
+                    tabs = bottomBarTabs,
+                    selectedIndex = pagerState.targetPage,
+                    onTabSelected = selectTab,
+                    backdrop = liquidBackdrop,
+                    pageScrollFraction = scrollFraction,
+                    onActionClick = { homeSearchOpen = true },
+                    actionContentDescription = stringResource(R.string.common_search),
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(vertical = 8.dp)
+                        .padding(start = NavMetrics.MARGIN_DP.dp),
+                )
+            }
+            if (surfaceNavVisible && !materialFloating && railMode && !liveFullScreen) {
+                val railFrosted = liquidGlassConfig.controlsEnabled &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 NavigationRail(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxHeight()
-                        .windowInsetsPadding(WindowInsets.systemBars),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        .then(
+                            if (railFrosted) {
+                                Modifier.m3eFrostedSurface(
+                                    backdrop = liquidBackdrop,
+                                    shape = RectangleShape,
+                                    baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    floating = false,
+                                )
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    containerColor = if (railFrosted) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
                 ) {
                     AppTab.entries.forEachIndexed { index, tab ->
                         NavigationRailItem(
-                            selected = pagerState.currentPage == index,
+                            selected = pagerState.targetPage == index,
                             onClick = { selectTab(index) },
                             icon = {
                                 Icon(
@@ -424,19 +542,23 @@ private fun MainContent() {
                                     contentDescription = stringResource(tab.labelRes),
                                 )
                             },
-                            label = { Text(stringResource(tab.labelRes)) },
+                            label = if (navConfig.navShowLabels) {
+                                { Text(stringResource(tab.labelRes)) }
+                            } else {
+                                null
+                            },
                         )
                     }
                 }
             }
-            val tipBottomPad = when {
-                railMode -> navInsetBottom + 16.dp
-                materialFloating || liquidGlassEnabled -> navInsetBottom + LiquidBarSpec.FloatingTotalHeightDp.dp + 10.dp
-                else -> navInsetBottom + LiquidBarSpec.HeightDp.dp + 12.dp
-            }
+            val tipBottomPad by animateDpAsState(
+                targetValue = tipBottomPadTarget,
+                animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
+                label = "tipBottomPad",
+            )
             LastViewedTip(
-                tip = lastViewedTip.takeIf { pagerState.targetPage == 0 && !liveFullScreen && !homeSearchOpen && sheetHost.request == null },
-                backdrop = if (liquidGlassEnabled) liquidBackdrop else null,
+                tip = lastViewedTip.takeIf { tipVisible },
+                backdrop = if (liquidGlassEnabled || liquidGlassConfig.controlsEnabled) liquidBackdrop else null,
                 onOpen = { vod ->
                     homeViewModel.dismissLastViewedTip()
                     context.jumpToDetail(vod.id, vod.sourceKey, vod.name, vod.pic, directInline = true)
@@ -446,16 +568,21 @@ private fun MainContent() {
                     .align(Alignment.BottomCenter)
                     .padding(bottom = tipBottomPad),
             )
+            val searchTransformOrigin = if (railMode) {
+                TransformOrigin(0.08f, 0.72f)
+            } else {
+                TransformOrigin(0.88f, 0.94f)
+            }
             AnimatedVisibility(
                 visible = homeSearchOpen,
                 enter = fadeIn(tween(220)) + scaleIn(
                     initialScale = 0.92f,
-                    transformOrigin = TransformOrigin(0.88f, 0.94f),
+                    transformOrigin = searchTransformOrigin,
                     animationSpec = tween(240),
                 ),
                 exit = fadeOut(tween(180)) + scaleOut(
                     targetScale = 0.92f,
-                    transformOrigin = TransformOrigin(0.88f, 0.94f),
+                    transformOrigin = searchTransformOrigin,
                     animationSpec = tween(180),
                 ),
             ) {

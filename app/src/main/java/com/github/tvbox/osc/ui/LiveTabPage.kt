@@ -63,6 +63,10 @@ fun LiveTabPage(
         if (isActive) session.onPause()
     }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (isActive) session.onStop()
+    }
+
     DisposableEffect(session) {
         onDispose {
             session.dispose()
@@ -80,5 +84,6 @@ fun LiveTabPage(
         state = state,
         actions = remember(session) { session.liveActions() },
         contentPadding = if (state.frame.isFullBox) PaddingValues(0.dp) else contentPadding,
+        videoViewVisible = isActive,
     )
 }

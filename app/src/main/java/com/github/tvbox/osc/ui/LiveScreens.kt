@@ -32,20 +32,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -87,6 +79,7 @@ import com.github.tvbox.osc.R
 import com.github.tvbox.osc.bean.LiveChannelGroup
 import com.github.tvbox.osc.player.core.PlayState
 import com.github.tvbox.osc.ui.components.AVBoxAlertDialog
+import com.github.tvbox.osc.ui.components.appTopBarInsets
 import com.github.tvbox.osc.ui.components.AVBoxBottomSheet
 import com.github.tvbox.osc.ui.components.LoadStateBox
 import com.github.tvbox.osc.ui.components.LoadState
@@ -108,6 +101,7 @@ internal fun LiveScreen(
     state: LivePlayUiState,
     actions: LivePlayActions,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    videoViewVisible: Boolean = true,
 ) {
     val background = if (state.frame.isFullBox) Color.Black else MaterialTheme.colorScheme.surfaceContainer
     Box(
@@ -134,7 +128,7 @@ internal fun LiveScreen(
                 onRetry = actions.page.onRetryLoad,
             )
 
-            PageState.READY -> LiveReadyContent(state, actions, contentPadding)
+            PageState.READY -> LiveReadyContent(state, actions, contentPadding, videoViewVisible)
         }
         if (state.epg.sheetVisible && !state.frame.isFullBox) {
             EpgSheet(
@@ -230,6 +224,7 @@ private fun LiveReadyContent(
     state: LivePlayUiState,
     actions: LivePlayActions,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    videoViewVisible: Boolean = true,
 ) {
     val configuration = LocalConfiguration.current
     val shortEdge = minOf(configuration.screenWidthDp, configuration.screenHeightDp).dp
@@ -241,13 +236,14 @@ private fun LiveReadyContent(
         PlayerArea(
             state = state,
             actions = actions,
+            videoViewVisible = videoViewVisible,
             modifier = if (state.frame.isFullBox) {
                 Modifier.fillMaxSize()
             } else {
                 Modifier
                     .fillMaxWidth()
                     .background(Color.Black)
-                    .statusBarsPadding()
+                    .windowInsetsPadding(appTopBarInsets())
                     .height(previewHeight)
             },
         )
@@ -273,10 +269,15 @@ private fun LiveReadyContent(
 }
 
 @Composable
-private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifier: Modifier) {
+private fun PlayerArea(
+    state: LivePlayUiState,
+    actions: LivePlayActions,
+    modifier: Modifier,
+    videoViewVisible: Boolean = true,
+) {
     val videoView = actions.player.videoView()
     Box(modifier = modifier.background(Color.Black)) {
-        if (videoView != null) {
+        if (videoViewVisible && videoView != null) {
             AndroidView(
                 factory = { videoView },
                 modifier = Modifier.fillMaxSize(),
@@ -333,10 +334,10 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                 PlayerCornerButton(
                     icon = {
                         Icon(
-                            painter = painterResource(R.drawable.ic_arrow_left),
+                            painter = painterResource(R.drawable.ic_lucide_chevron_left),
                             contentDescription = stringResource(R.string.live_exit_fullscreen),
                             tint = Color.White,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                     },
                     onClick = actions.player.onExitFullscreen,
@@ -488,7 +489,7 @@ private fun TimeshiftBar(
     ) {
         IconButton(onClick = onTogglePlay) {
             Icon(
-                imageVector = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                painter = painterResource(if (paused) R.drawable.ic_lucide_play else R.drawable.ic_lucide_pause),
                 contentDescription = stringResource(R.string.player_play_pause),
                 tint = Color.White,
             )
@@ -757,7 +758,7 @@ private fun LiveChannelBrowser(
                             if (locked) {
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Icon(
-                                    imageVector = Icons.Filled.Lock,
+                                    painter = painterResource(R.drawable.ic_lucide_lock),
                                     contentDescription = stringResource(R.string.live_need_password),
                                     tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(14.dp),
@@ -785,7 +786,7 @@ private fun LiveChannelBrowser(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            imageVector = Icons.Filled.Lock,
+                            painter = painterResource(R.drawable.ic_lucide_lock),
                             contentDescription = stringResource(R.string.live_need_password),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(28.dp),
@@ -848,7 +849,7 @@ private fun LiveChannelBrowser(
                                 )
                                 if (selected) {
                                     Icon(
-                                        imageVector = Icons.Filled.PlayArrow,
+                                        painter = painterResource(R.drawable.ic_lucide_play),
                                         contentDescription = stringResource(R.string.live_on_air),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(16.dp),

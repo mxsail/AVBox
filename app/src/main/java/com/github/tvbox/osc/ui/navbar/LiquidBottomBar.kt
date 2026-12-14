@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -104,6 +105,7 @@ import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import com.github.tvbox.osc.ui.theme.AppThemeState
 import com.github.tvbox.osc.ui.theme.LiquidGlassState
+import com.github.tvbox.osc.ui.theme.cardContainer
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.RuntimeShader
 import com.kyant.backdrop.asComposeShader
@@ -113,9 +115,11 @@ import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.highlight.HighlightStyle
 import com.kyant.backdrop.isRuntimeShaderSupported
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
@@ -134,7 +138,7 @@ object LiquidBarSpec {
     const val HeightDp: Int = 52
     const val InsetDp: Int = 3
     const val TopInsetDp: Int = 6
-    const val FloatingBottomMarginDp: Int = 12
+    const val FloatingBottomMarginDp: Int = 16
     const val ContentHeightDp: Int = HeightDp - InsetDp * 2
     const val PressedHeightDp: Int = 57
     const val HorizontalMarginDp: Int = 24
@@ -468,7 +472,7 @@ fun LiquidBottomTabs(
     content: @Composable RowScope.() -> Unit,
 ) {
     val isLightTheme = !AppThemeState.isDark(isSystemInDarkTheme())
-    val accentColor = if (isLightTheme) Color(0xFF0088FF) else Color(0xFF0091FF)
+    val accentColor = MaterialTheme.colorScheme.primary
     val effectiveLiquid = isLiquid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val containerColor = if (isLightTheme) Color(0x66FAFAFA) else Color(0x66121212)
     val barShape: Shape = if (floating) Capsule else RoundedCornerShape(0.dp)
@@ -767,6 +771,56 @@ fun LiquidBottomTabs(
 }
 
 @Composable
+internal fun Modifier.m3eFrostedSurface(
+    backdrop: Backdrop,
+    shape: Shape,
+    baseColor: Color,
+    floating: Boolean,
+    baseAlpha: Float = if (floating) 0.4f else 0.55f,
+    minAlpha: Float = if (floating) 0.12f else 0.28f,
+): Modifier {
+    val glassConfig = LiquidGlassState.config
+    val frostedEnabled = glassConfig.controlsEnabled &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        backdrop !== emptyBackdrop()
+    if (!frostedEnabled) {
+        return this.background(baseColor, shape)
+    }
+    val blurPx = with(LocalDensity.current) { glassConfig.activeBlurDp.dp.toPx() }
+    val containerAlpha = (baseAlpha * glassConfig.containerAlphaScale).coerceIn(minAlpha, 0.92f)
+    val surfaceColor = baseColor.copy(alpha = containerAlpha)
+    val isDark = AppThemeState.isDark(isSystemInDarkTheme())
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(
+        alpha = if (isDark) 0.35f else 0.18f,
+    )
+    val m3eBorder = Highlight(
+        width = 0.5.dp,
+        blurRadius = 0.dp,
+        style = HighlightStyle.Plain(
+            color = borderColor,
+            blendMode = DrawScope.DefaultBlendMode,
+        ),
+    )
+    return this.drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = {
+            colorControls(
+                brightness = glassConfig.contentBrightness,
+                contrast = glassConfig.contentContrast,
+                saturation = glassConfig.contentSaturation,
+            )
+            if (blurPx > 0f) {
+                blur(blurPx)
+            }
+        },
+        highlight = if (floating) ({ m3eBorder }) else null,
+        shadow = null,
+        onDrawSurface = { drawRect(surfaceColor) },
+    )
+}
+
+@Composable
 fun MaterialExpressiveBottomTabs(
     tabs: List<BottomBarTabItem>,
     selectedIndex: Int,
@@ -774,11 +828,17 @@ fun MaterialExpressiveBottomTabs(
     modifier: Modifier = Modifier,
     floating: Boolean = true,
     navInsetBottom: Dp = 0.dp,
+    backdrop: Backdrop = emptyBackdrop(),
     pageScrollFraction: Float? = null,
     showLabels: Boolean = true,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val solidBarColor = if (floating) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainer
+    val baseBarColor = if (floating) colorScheme.cardContainer else colorScheme.surfaceContainer
+    val glassConfig = LiquidGlassState.config
+    val frostedActive = glassConfig.controlsEnabled &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        backdrop !== emptyBackdrop()
+    val pillBaseColor = colorScheme.primary
     val barShape: Shape = if (floating) Capsule else RoundedCornerShape(0.dp)
     val barHeight = if (floating) LiquidBarSpec.HeightDp.dp else (LiquidBarSpec.HeightDp.dp + navInsetBottom)
     val effectiveShowLabels = if (floating) false else showLabels
@@ -813,6 +873,12 @@ fun MaterialExpressiveBottomTabs(
         val density = LocalDensity.current
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val insetPx = with(density) { LiquidBarSpec.InsetDp.dp.toPx() }
+        val frostedModifier = Modifier.m3eFrostedSurface(
+            backdrop = backdrop,
+            shape = barShape,
+            baseColor = baseBarColor,
+            floating = floating,
+        )
 
         if (floating) {
             Box(
@@ -825,13 +891,13 @@ fun MaterialExpressiveBottomTabs(
                         spotColor = colorScheme.outline.copy(alpha = 0.2f),
                         ambientColor = colorScheme.outline.copy(alpha = 0.1f),
                     )
-                    .background(solidBarColor, barShape),
+                    .then(frostedModifier),
             )
         } else {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(solidBarColor, barShape),
+                    .then(frostedModifier),
             )
         }
 
@@ -870,9 +936,22 @@ fun MaterialExpressiveBottomTabs(
                     scaleX = stretchScaleX
                 }
                 .size(pillWidthDp, pillHeightDp)
-                .clip(Capsule)
-                .background(colorScheme.secondaryContainer),
+                .m3eFrostedSurface(
+                    backdrop = backdrop,
+                    shape = Capsule,
+                    baseColor = pillBaseColor,
+                    floating = true,
+                    baseAlpha = 0.75f,
+                    minAlpha = 0.48f,
+                ),
         )
+
+        val unselectedColor = if (frostedActive) {
+            val boost = (0.35f + glassConfig.translucency * 0.5f).coerceIn(0.35f, 0.85f)
+            androidx.compose.ui.graphics.lerp(colorScheme.onSurfaceVariant, colorScheme.onSurface, boost)
+        } else {
+            colorScheme.onSurfaceVariant
+        }
 
         Row(
             Modifier
@@ -886,8 +965,10 @@ fun MaterialExpressiveBottomTabs(
         ) {
             tabs.forEachIndexed { index, item ->
                 val selected = index == selectedIndex
-                val iconTint = if (selected) colorScheme.onSecondaryContainer else colorScheme.onSurfaceVariant
-                val labelColor = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariant
+                val selectedIconTint = colorScheme.onPrimary
+                val iconTint = if (selected) selectedIconTint else unselectedColor
+                val selectedLabelColor = if (floating) colorScheme.onPrimary else colorScheme.primary
+                val labelColor = if (selected) selectedLabelColor else unselectedColor
                 val iconScale by animateFloatAsState(
                     targetValue = if (selected) 1.08f else 1.0f,
                     animationSpec = spring(dampingRatio = 0.6f, stiffness = 400f),
@@ -1152,6 +1233,7 @@ private fun LiquidBottomBarContent(
             modifier = Modifier.fillMaxWidth(),
             floating = floating,
             navInsetBottom = navInsetBottom,
+            backdrop = backdrop,
             pageScrollFraction = pageScrollFraction,
             showLabels = showLabels,
         )
@@ -1159,7 +1241,7 @@ private fun LiquidBottomBarContent(
 }
 
 @Composable
-private fun FloatingSearchActionButton(
+internal fun FloatingSearchActionButton(
     isLiquid: Boolean,
     backdrop: Backdrop,
     contentDescription: String?,
@@ -1216,7 +1298,12 @@ private fun FloatingSearchActionButton(
                     spotColor = colorScheme.outline.copy(alpha = 0.2f),
                     ambientColor = colorScheme.outline.copy(alpha = 0.1f),
                 )
-                .background(colorScheme.surfaceContainerHigh, Capsule)
+                .m3eFrostedSurface(
+                    backdrop = backdrop,
+                    shape = Capsule,
+                    baseColor = colorScheme.cardContainer,
+                    floating = true,
+                )
                 .clip(Capsule)
                 .clickable(
                     interactionSource = interactionSource,

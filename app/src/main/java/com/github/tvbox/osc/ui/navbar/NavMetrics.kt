@@ -30,9 +30,9 @@ object NavMetrics {
     fun tabIndexOfSlot(slot: Int, actionSlot: Int?): Int =
         if (actionSlot != null && slot > actionSlot) slot - 1 else slot
 
-    fun reserveDp(glassEnabled: Boolean, axis: NavAxis): Int = when {
-        axis == NavAxis.Vertical -> if (glassEnabled) FLOATING_OVERLAY_DP else SURFACE_RAIL_WIDTH_DP
-        glassEnabled -> FLOATING_OVERLAY_DP
+    fun reserveDp(floatingOrGlass: Boolean, axis: NavAxis): Int = when {
+        axis == NavAxis.Vertical -> if (floatingOrGlass) FLOATING_OVERLAY_DP else SURFACE_RAIL_WIDTH_DP
+        floatingOrGlass -> FLOATING_OVERLAY_DP
         else -> 0
     }
 }
